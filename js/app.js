@@ -28,6 +28,7 @@
     { key: 'quiz',       label: 'Quiz',        kind: 'quiz' }
   ];
   var QUIZ_CHAPITRE = 12;
+  var BACKUP_KEYS = ['jr-progress', 'jr-ex', 'jr-seen', 'jr-step', 'jr-mode', 'jr-last', 'jr-quiz', 'jr-bug', 'jr-at', 'jr-srs', 'jr-days', 'jr-brouillon'];
 
   /* ---------- stockage ---------- */
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -851,7 +852,7 @@
       }
       h += '</div>';
     });
-    h += '<div class="nav-foot"><kbd>Ctrl</kbd> <kbd>K</kbd> chercher partout · <a href="javascript:void 0" data-help>tous les raccourcis <kbd>?</kbd></a><br>Survole un flow animé puis <kbd>←</kbd> <kbd>→</kbd> pour avancer, <kbd>Espace</kbd> pour la lecture.<br>Fonctionne hors ligne. Ta progression reste sur cet appareil.</div>';
+    h += '<div class="nav-foot"><kbd>Ctrl</kbd> <kbd>K</kbd> chercher partout · <a href="javascript:void 0" data-help>tous les raccourcis <kbd>?</kbd></a><br><a href="javascript:void 0" data-backup>Sauvegarder ma progression</a><br>Survole un flow animé puis <kbd>←</kbd> <kbd>→</kbd> pour avancer, <kbd>Espace</kbd> pour la lecture.<br>Fonctionne hors ligne. Ta progression reste sur cet appareil.</div>';
     nav.innerHTML = h;
     var inp = $('#search', nav);
     inp.addEventListener('input', function () {
@@ -1129,6 +1130,77 @@
     $('[data-close]', m).focus();
   }
 
+  function exportProgress() {
+    var data = {};
+    BACKUP_KEYS.forEach(function (k) {
+      var v = null;
+      try { v = localStorage.getItem(k); } catch (e) {}
+      if (v != null) {
+        try { data[k] = JSON.parse(v); } catch (e) { data[k] = v; }
+      }
+    });
+    var payload = { app: 'java-poo-progression', version: 1, exportedAt: new Date().toISOString(), data: data };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'java-poo-progression-' + today() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('↓', 'Progression exportée', 'Garde ce fichier pour la restaurer sur un autre appareil.', 't-b');
+  }
+
+  function importProgress(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var obj = null;
+      try { obj = JSON.parse(reader.result); } catch (e) { obj = null; }
+      if (!obj || obj.app !== 'java-poo-progression' || !obj.data || typeof obj.data !== 'object') {
+        toast('!', 'Sauvegarde illisible', 'Choisis un fichier exporté par ce site.', 't-p');
+        return;
+      }
+      var keys = BACKUP_KEYS.filter(function (k) { return Object.prototype.hasOwnProperty.call(obj.data, k) && obj.data[k] !== undefined; });
+      if (!keys.length) {
+        toast('!', 'Sauvegarde vide', 'Ce fichier ne contient aucune progression.', 't-p');
+        return;
+      }
+      if (!window.confirm('Remplacer les données de progression de ce navigateur par cette sauvegarde ?\n\n' + keys.length + ' groupes de données seront restaurés.')) return;
+      try {
+        keys.forEach(function (k) { localStorage.setItem(k, JSON.stringify(obj.data[k])); });
+      } catch (e) {
+        toast('!', 'Stockage indisponible', 'Le navigateur refuse d\'écrire les données.', 't-p');
+        return;
+      }
+      closeModal();
+      toast('✓', 'Progression restaurée', 'La page va se recharger.', 't-y');
+      setTimeout(function () { location.reload(); }, 700);
+    };
+    reader.onerror = function () { toast('!', 'Lecture impossible', 'Réessaie avec un autre fichier.', 't-p'); };
+    reader.readAsText(file);
+  }
+
+  function openBackup() {
+    var stats = [
+      [Object.keys(S.done).length + ' / ' + NOTIONS.length, 'notions'],
+      [Object.keys(S.quiz).length, 'quiz'],
+      [Object.keys(S.srs).length, 'cartes'],
+      [Object.keys(S.at).length, 'ateliers']
+    ];
+    var m = openModal('<div class="pal" role="dialog" aria-modal="true" aria-label="Sauvegarde de la progression"><div class="help-h"><b>Sauvegarde de la progression</b><button type="button" class="x-btn" data-close aria-label="Fermer">×</button></div><div class="help-b">' +
+      '<p class="sv-intro">Ta progression est enregistrée uniquement dans ce navigateur. Exporte un fichier pour la retrouver sur un autre appareil, ou importe une sauvegarde.</p>' +
+      '<div class="sv-stats">' + stats.map(function (x) { return '<div class="sv-stat"><b>' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join('') + '</div>' +
+      '<div class="sv-actions"><button type="button" class="btn primary" data-sv-export>Exporter ma progression</button>' +
+      '<label class="btn" for="sv-file">Importer une sauvegarde</label><input id="sv-file" type="file" accept=".json,application/json" hidden></div>' +
+      '<p class="sv-note">L\'import ne modifie que les données présentes dans le fichier. Le thème et l\'affichage ne changent pas.</p>' +
+      '</div></div>');
+    $('[data-close]', m).addEventListener('click', closeModal);
+    $('[data-sv-export]', m).addEventListener('click', exportProgress);
+    $('#sv-file', m).addEventListener('change', function () { if (this.files && this.files[0]) importProgress(this.files[0]); this.value = ''; });
+    $('[data-sv-export]', m).focus();
+  }
+
   /* ---------- mode focus, thème ---------- */
   function setFocus(on) {
     var root = document.documentElement;
@@ -1173,9 +1245,12 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-pal]')) { openPalette(); return; }
     if (e.target.closest('[data-help]')) { openHelp(); return; }
+    if (e.target.closest('[data-backup]')) { openBackup(); return; }
     if (e.target.closest('[data-skip]')) { content.setAttribute('tabindex', '-1'); content.focus(); return; }
   });
   $('#kbar-btn').addEventListener('click', function () { openPalette(); });
+  var backupBtn = $('#backup-btn');
+  if (backupBtn) backupBtn.addEventListener('click', openBackup);
   $('#focus-btn').addEventListener('click', function () { setFocus(!document.documentElement.dataset.focus); });
   $('#focus-btn').setAttribute('aria-pressed', !!document.documentElement.dataset.focus);
   $('#theme-btn').addEventListener('click', toggleTheme);

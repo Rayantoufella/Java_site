@@ -25,7 +25,7 @@ puis ouvrir <http://localhost:8000>.
 | Ch06 — Packages, Javadoc, Exceptions, Sérialisation | TP4 | À faire |
 | Ch07 — Collections | — | Support non fourni |
 
-Fonctionnalités : flows animés pile/tas, recherche `Ctrl+K`, thèmes clair/sombre, quiz, cartes de révision, progression sauvegardée en `localStorage`, brouillon mémoire dessinable.
+Fonctionnalités : flows animés pile/tas, recherche `Ctrl+K`, thèmes clair/sombre, quiz, cartes de révision, progression sauvegardée en `localStorage` (export/import JSON), brouillon mémoire dessinable.
 
 ## Structure
 
