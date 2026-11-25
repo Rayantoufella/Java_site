@@ -33,8 +33,9 @@ Réponds-moi toujours en français. Je suis étudiant, DÉBUTANT en Java.
 ## 2. Design (déjà en place — à conserver)
 Inspiré de /home/rayan/Documents/S5/ProgTmpreel/Cours/Schemas_Animes (néo-brutaliste) :
 fond crème, bordures noires 2px, ombres décalées dures, pastilles jaune/rose/bleu/vert/violet,
-polices Space Grotesk / Inter / JetBrains Mono (Google Fonts + repli système), thèmes clair
-et sombre (tokens CSS dans :root, @media prefers-color-scheme, [data-theme]).
+polices Space Grotesk / Inter / JetBrains Mono (Google Fonts + repli système), thème clair
+par défaut et thème sombre via le bouton (tokens CSS dans :root et [data-theme] ; @media
+prefers-color-scheme conservé en secours si data-theme est absent).
 Mise en page 3 colonnes : sommaire gauche (#nav), contenu (#content), rail droit (#rail).
 
 ## 3. Architecture des fichiers

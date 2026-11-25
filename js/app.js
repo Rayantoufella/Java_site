@@ -1211,7 +1211,7 @@
   }
   function toggleTheme() {
     var root = document.documentElement;
-    var cur = root.dataset.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var cur = root.dataset.theme === 'dark' ? 'dark' : 'light';
     var nx = cur === 'dark' ? 'light' : 'dark';
     root.dataset.theme = nx;
     try { localStorage.setItem('jr-theme', nx); } catch (err) { /* ignoré */ }
