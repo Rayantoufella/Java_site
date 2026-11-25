@@ -1,0 +1,13 @@
+# Profil Firefox de test (cookies, sessions, caches)
+/_chk/
+/_chk.html
+
+# Captures temporaires de vérification
+/_shots/
+
+# Exports du brouillon
+*.brouillon.json
+
+# Système
+.DS_Store
+Thumbs.db
