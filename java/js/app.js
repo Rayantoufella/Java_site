@@ -883,6 +883,21 @@
     var done = NOTIONS.filter(function (n) { return S.done[n.id]; }).length;
     $('#gprog').innerHTML = bar(Math.round(100 * done / NOTIONS.length)) + done + ' / ' + NOTIONS.length;
     $('#quiz-btn').setAttribute('href', '#' + (curCh || BUILT[0].id) + '-quiz');
+    saveSummary(done);
+  }
+
+  /* Résumé lu par la page d'accueil des modules (../index.html) */
+  function saveSummary(done) {
+    var last = S.last && BYID[S.last];
+    save('jr-summary', {
+      done: done, total: NOTIONS.length, streak: streak(), days: S.days.slice(-7),
+      chapters: BUILT.map(function (c) {
+        var ns = NOTIONS.filter(function (n) { return n._ch.id === c.id; });
+        return { id: c.id, num: c.num, titre: c.titre, total: ns.length,
+          done: ns.filter(function (n) { return S.done[n.id]; }).length };
+      }),
+      last: last ? { id: last.id, num: last._num, titre: strip(last.titre), chapitre: last._ch.titre } : null
+    });
   }
 
   function renderRail() {

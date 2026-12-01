@@ -184,10 +184,7 @@
       var on = [].concat(s.l || []);
       box.querySelectorAll('.tr-line').forEach(function (ln) { ln.classList.toggle('on', on.indexOf(+ln.dataset.l) >= 0); });
       box.querySelector('.pane-lab i').textContent = on.length ? 'ligne ' + on.join(', ') : '';
-      var firstOn = box.querySelector('.tr-line.on'), pre = box.querySelector('.tr-code');
-      if (firstOn && (firstOn.offsetTop < pre.scrollTop + 10 || firstOn.offsetTop > pre.scrollTop + pre.clientHeight - 40)) {
-        pre.scrollTop = Math.max(0, firstOn.offsetTop - 50);
-      }
+      box._cur = on;
       // explication
       var cap = box.querySelector('.cap-t');
       cap.innerHTML = s.note || '';
@@ -243,12 +240,43 @@
           return '<span class="bc' + (k < b.pos ? ' lu' : '') + (k === b.pos ? ' cur' : '') + (c === '\n' ? ' nl' : '') + '">' + (c === '\n' ? '⏎' : esc(c)) + '</span>';
         }).join('') : '';
       }
+      scrollCode(box, true);          // après la mémoire : sa hauteur change celle du panneau de code
       drawArrows(box, id);
       requestAnimationFrame(function () { drawArrows(box, id); });
     }
     player(box, steps.length, show);
     if ('ResizeObserver' in window) new ResizeObserver(function () { drawArrows(box, id); }).observe(box.querySelector('.mem'));
     box.dataset.arrows = id;
+  }
+
+  /* Fait défiler le code pour montrer les lignes surlignées.
+     Les positions sont mesurées par rapport au <pre> (offsetTop dépend d'un autre parent).
+     Si toutes les lignes tiennent dans la fenêtre : on les montre toutes ;
+     sinon on montre la dernière de s.l (= l'endroit où l'exécution se trouve). */
+  function scrollCode(box, smooth) {
+    var pre = box.querySelector('.tr-code'), on = box._cur || [];
+    if (!pre || !on.length) return;
+    var pr = pre.getBoundingClientRect(), view = pre.clientHeight;
+    if (!pr.height || !view) return;               // atelier caché : on recommencera à l'affichage
+    var top = Infinity, bot = -Infinity, cur = null;
+    on.forEach(function (n) {
+      var ln = pre.querySelector('.tr-line[data-l="' + n + '"]');
+      if (!ln) return;
+      var r = ln.getBoundingClientRect();
+      var t = r.top - pr.top + pre.scrollTop, b = r.bottom - pr.top + pre.scrollTop;
+      top = Math.min(top, t); bot = Math.max(bot, b); cur = { t: t, b: b };
+    });
+    if (!cur) return;
+    var pad = 28, target;
+    if (bot - top + 2 * pad <= view) {
+      if (top >= pre.scrollTop + pad / 2 && bot <= pre.scrollTop + view - pad / 2) return;   // déjà visible
+      target = top - (view - (bot - top)) / 2;
+    } else {
+      if (cur.t >= pre.scrollTop + pad / 2 && cur.b <= pre.scrollTop + view - pad / 2) return;
+      target = cur.t - view / 3;
+    }
+    target = Math.max(0, Math.min(pre.scrollHeight - view, target));
+    if (smooth && pre.scrollTo) pre.scrollTo({ top: target, behavior: 'smooth' }); else pre.scrollTop = target;
   }
 
   function drawArrows(box, id) {
@@ -295,7 +323,9 @@
       head('⇢', o.titre, o.sous || 'Flow animé : suis le point d\'une étape à l\'autre.') +
       '<div class="demo-body"><div class="demo-canvas"><div class="stage"><div class="fl fl-' + (o.sens || 'h') + '" style="height:100%"><div class="fl-track">' +
       nodes.map(function (n, k) {
-        return (k ? '<div class="fl-arrow" data-a2="' + k + '"><span class="fl-dot"></span>' + (n.via ? '<em>' + n.via + '</em>' : '') + '</div>' : '') +
+        // flèche horizontale assez longue pour son étiquette (sinon le texte déborde sur les cases)
+        var aw = n.via ? Math.max(44, String(n.via).replace(/<[^>]*>/g, '').length * 7 + 14) : 44;
+        return (k ? '<div class="fl-arrow" data-a2="' + k + '" style="--aw:' + aw + 'px"><span class="fl-dot"></span>' + (n.via ? '<em>' + n.via + '</em>' : '') + '</div>' : '') +
           '<div class="fl-node' + (n.kind ? ' k-' + n.kind : '') + '" data-n="' + k + '"><b>' + n.t + '</b>' + (n.s ? '<span>' + n.s + '</span>' : '') + '</div>';
       }).join('') + '</div></div></div>' + controls() + '</div>' +
       '<div class="demo-panel"><div class="panel-in">' + stepHead(nodes.length) +
@@ -323,6 +353,22 @@
       }
     }
     player(box, nodes.length, show);
+    fitFlow(box);
+    if ('ResizeObserver' in window) {
+      var lastW = 0;
+      new ResizeObserver(function () {
+        var w = box.querySelector('.stage').clientWidth;
+        if (w && w !== lastW) { lastW = w; fitFlow(box); }
+      }).observe(box.querySelector('.demo-canvas'));
+    }
+  }
+
+  // Flow horizontal qui ne tient pas dans sa zone → rendu vertical (.fl-fold), sinon début coupé.
+  function fitFlow(box) {
+    var fl = box.querySelector('.fl-h'), tr = fl && fl.querySelector('.fl-track');
+    if (!tr || !tr.clientWidth) return;           // pas horizontal, ou caché pour l'instant
+    fl.classList.remove('fl-fold');
+    if (tr.scrollWidth > tr.clientWidth + 1) fl.classList.add('fl-fold');
   }
 
   window.JRWidgets = {
@@ -335,7 +381,8 @@
       });
     },
     refresh: function (root) {
-      root.querySelectorAll('.demo[data-arrows]').forEach(function (b) { drawArrows(b, b.dataset.arrows); });
+      root.querySelectorAll('.demo[data-arrows]').forEach(function (b) { drawArrows(b, b.dataset.arrows); scrollCode(b, false); });
+      root.querySelectorAll('.demo .fl-h').forEach(function (fl) { fitFlow(fl.closest('.demo')); });
     },
     stopAll: function () {
       PLAYERS.forEach(function (p) { p.stop(); });

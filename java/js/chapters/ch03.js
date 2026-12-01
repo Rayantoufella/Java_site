@@ -1319,13 +1319,13 @@ JR.registerChapter({
           System.out.println(th.getTemperature());
         `,
         steps: [
-          { l: 10, pile: { main: [['th', '@1']] }, tas: [{ id: '1', type: 'Thermostat', champs: [['temperature (private)', '20']] }],
+          { l: 9, pile: { main: [['th', '@1']] }, tas: [{ id: '1', type: 'Thermostat', champs: [['temperature (private)', '20']] }],
             note: H`L'attribut est <code>private</code> : <code>th.temperature = 99;</code> serait refusé par le compilateur.` },
-          { l: [11, 4], pile: { main: [['th', '@1']] }, tas: [{ id: '1', type: 'Thermostat', champs: [['temperature (private)', '25']] }],
+          { l: [10, 4], pile: { main: [['th', '@1']] }, tas: [{ id: '1', type: 'Thermostat', champs: [['temperature (private)', '25']] }],
             note: H`On passe par la méthode publique <code>regler</code>. 25 est dans les limites : accepté.` },
-          { l: [12, 4], pile: { main: [['th', '@1']] }, tas: [{ id: '1', type: 'Thermostat', champs: [['temperature (private)', '25']] }],
+          { l: [11, 4], pile: { main: [['th', '@1']] }, tas: [{ id: '1', type: 'Thermostat', champs: [['temperature (private)', '25']] }],
             note: H`99 est hors limites : la méthode <strong>refuse</strong>. L'objet reste dans un état correct.` },
-          { l: 13, pile: { main: [['th', '@1']] }, tas: [{ id: '1', type: 'Thermostat', champs: [['temperature (private)', '25']] }], out: '25',
+          { l: 12, pile: { main: [['th', '@1']] }, tas: [{ id: '1', type: 'Thermostat', champs: [['temperature (private)', '25']] }], out: '25',
             note: H`On lit la valeur avec le sélecteur <code>getTemperature()</code>.` }
         ]
       })}

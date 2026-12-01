@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapitre 4 · Interblocage</title>
+<meta name="description" content="Interblocage : détection et prévention — le chapitre 4 en schémas animés et labos interactifs.">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('jr-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else{var p=JSON.parse(localStorage.getItem('ptr:theme'));if(p)document.documentElement.dataset.theme=p}}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='1.5'%20y='1.5'%20width='29'%20height='29'%20rx='7'%20fill='%236E9DFF'%20stroke='%23121212'%20stroke-width='3'/%3E%3Cg%20transform='translate%284%204%29'%20fill='none'%20stroke='%23121212'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='13.5'%20r='7.5'/%3E%3Cpath%20d='M10%202.5h4M12%202.5V6M18.2%207.3l1.6-1.6'/%3E%3Cpath%20d='M12%2013.5V9.5M12%2013.5l2.8%201.8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch4">
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" type="button" data-drawer aria-label="Ouvrir le sommaire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="icon-btn home-btn" href="../index.html" aria-label="Retour aux modules" title="Retour aux modules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
+  <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/><path d="M12 13.5V9.5M12 13.5l2.8 1.8"/></svg></span><span><b>Temps réel</b><small>schémas animés</small></span></a>
+  <nav class="toptabs" aria-label="Chapitres"><a href="index.html">Accueil</a><a href="chapitre3.html"><span>03</span>Synchronisation</a><a class="on" href="chapitre4.html" aria-current="page"><span>04</span>Interblocage</a></nav>
+  <div class="top-actions">
+    <a class="btn sm pink" href="#quiz">Quiz</a>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Basculer clair / sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="readbar"><i></i></div>
+</header>
+<div class="overlay"></div>
+
+<div class="layout">
+<nav class="nav" aria-label="Sommaire du cours">
+  <div class="nav-group">
+    <div class="nav-label">Cours</div>
+    <a class="nav-chap" href="index.html"><span class="nc">⌂</span>Accueil</a>
+    <a class="nav-chap" href="chapitre3.html"><span class="nc">03</span>Synchronisation</a>
+    <a class="nav-chap on" href="chapitre4.html" aria-current="page"><span class="nc">04</span>Interblocage</a>
+    <div class="nav-prog" title="Sections vues"><i></i></div>
+    <ol class="toc">
+      <li><a href="#intro"><span class="tn">01</span>Qu'est-ce qu'un interblocage ?</a></li>
+      <li><a href="#coffman"><span class="tn">02</span>Les 4 conditions de Coffman</a></li>
+      <li><a href="#ex-mutex"><span class="tn">03</span>Exemple 1 : deux mutex</a></li>
+      <li><a href="#ex-sem"><span class="tn">04</span>Exemple 2 : sémaphores</a></li>
+      <li><a href="#indirect"><span class="tn">05</span>Interblocage indirect</a></li>
+      <li><a href="#detection"><span class="tn">06</span>Détection : le graphe</a></li>
+      <li><a href="#ordre"><span class="tn">07</span>Prévention : ordre global</a></li>
+      <li><a href="#trylock"><span class="tn">08</span>pthread_mutex_trylock</a></li>
+      <li><a href="#timedlock"><span class="tn">09</span>pthread_mutex_timedlock</a></li>
+      <li><a href="#synthese"><span class="tn">10</span>Synthèse</a></li>
+      <li><a href="#revision"><span class="tn">11</span>Cartes de révision</a></li>
+      <li><a href="#quiz"><span class="tn">12</span>Quiz</a></li>
+    </ol>
+  </div>
+  <div class="nav-foot">Survole un schéma puis <kbd>←</kbd> <kbd>→</kbd> pour avancer, <kbd>Espace</kbd> pour lancer la lecture.</div>
+</nav>
+
+<main class="content"><div class="inner">
+
+<!-- ============================ EN-TÊTE ============================ -->
+<header class="page-head">
+  <div>
+    <div class="crumbs"><a href="index.html">Cours</a><span>/</span><span>Chapitre 4</span></div>
+    <h1>Détecter et <mark>prévenir</mark> l'interblocage</h1>
+    <p class="lead">Pourquoi deux threads bien écrits peuvent se figer pour toujours, comment le repérer avec un graphe, et les trois techniques POSIX pour l'empêcher : ordre global, <code>trylock</code> et <code>timedlock</code>.</p>
+    <div class="meta">
+      <span class="pill"><b>8</b> schémas animés</span>
+      <span class="pill"><b>3</b> labos</span>
+      <span class="pill"><b>12</b> questions</span>
+      <span class="pill">~<b>35</b> min</span>
+    </div>
+    <div class="btns">
+      <a class="btn primary" href="#intro">Commencer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn" href="#synthese">Voir la synthèse</a>
+    </div>
+  </div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 400 340">
+      <defs>
+        <marker id="hmb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--bad)"/></marker>
+        <marker id="hmo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--ok)"/></marker>
+      </defs>
+      <circle cx="200" cy="170" r="146" fill="none" style="stroke:var(--line)" stroke-width="2" stroke-dasharray="3 9" class="art-spin"/>
+      <path d="M228.5 55.5A118 118 0 0 1 314.5 141.5" fill="none" style="stroke:var(--bad)" stroke-width="4.5" class="art-flow" marker-end="url(#hmb)"/>
+      <path d="M314.5 198.5A118 118 0 0 1 228.5 284.5" fill="none" style="stroke:var(--ok)" stroke-width="4.5" marker-end="url(#hmo)"/>
+      <path d="M171.5 284.5A118 118 0 0 1 85.5 198.5" fill="none" style="stroke:var(--bad)" stroke-width="4.5" class="art-flow" marker-end="url(#hmb)"/>
+      <path d="M85.5 141.5A118 118 0 0 1 171.5 55.5" fill="none" style="stroke:var(--ok)" stroke-width="4.5" marker-end="url(#hmo)"/>
+      <circle cx="200" cy="52" r="27" style="fill:var(--t1);stroke:var(--line)" stroke-width="2.5"/><text x="200" y="58" text-anchor="middle" fill="#121212" font-weight="700" font-size="16" font-family="Space Grotesk,sans-serif">T1</text>
+      <circle cx="200" cy="288" r="27" style="fill:var(--t2);stroke:var(--line)" stroke-width="2.5"/><text x="200" y="294" text-anchor="middle" fill="#121212" font-weight="700" font-size="16" font-family="Space Grotesk,sans-serif">T2</text>
+      <rect x="290" y="146" width="56" height="48" rx="9" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2.5"/><text x="318" y="176" text-anchor="middle" fill="#121212" font-weight="700" font-size="15" font-family="JetBrains Mono,monospace">M2</text>
+      <rect x="54" y="146" width="56" height="48" rx="9" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2.5"/><text x="82" y="176" text-anchor="middle" fill="#121212" font-weight="700" font-size="15" font-family="JetBrains Mono,monospace">M1</text>
+      <rect x="128" y="150" width="144" height="40" rx="8" style="fill:var(--red);stroke:var(--line)" stroke-width="2.5" class="art-pulse"/>
+      <text x="200" y="176" text-anchor="middle" fill="#121212" font-family="JetBrains Mono,monospace" font-weight="700" font-size="15" letter-spacing="2">DEADLOCK</text>
+    </svg>
+  </div>
+</header>
+
+<!-- ============================ 1. INTRO ============================ -->
+<section class="sec" id="intro">
+  <div class="sec-head">
+    <span class="sec-num">Section 01</span>
+    <h2>Qu'est-ce qu'un interblocage ?</h2>
+    <p class="lead">Le problème vu au chapitre 3, cette fois sous toutes ses formes, et ce qui le distingue de ses deux cousins : la famine et le livelock.</p>
+  </div>
+
+  <div class="key reveal"><span class="kt">Définition · 1.1</span>
+    <p>Un <b>interblocage</b> (<i>deadlock</i>) est une situation où <b>plusieurs threads restent bloqués indéfiniment</b>, parce que chacun attend une ressource <b>détenue par un autre</b>. Chacun attend une action que seul un autre thread pourrait faire, or cet autre thread est lui aussi bloqué.</p>
+  </div>
+
+  <figure class="demo" id="d-fig1">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Figure 1 animée : deux threads, deux ressources</b><small>Vert = « possède », rouge pointillé = « attend ».</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><svg class="dsvg" id="g-fig1" role="img" aria-label="Graphe T1 T2 R1 R2"></svg></div></div>
+  </figure>
+
+  <div class="callout analogy reveal"><span class="ct">Analogie</span><p>Deux voitures engagées chacune à moitié sur un pont à une seule voie. Chacune bloque l'autre et attend qu'elle recule. Aucune ne recule : le pont est bloqué pour toujours, alors que les deux conducteurs « font ce qu'il faut ».</p></div>
+
+  <h3 class="h3"><span class="sn">1.2</span>Interblocage, famine ou livelock ?</h3>
+  <p>Trois problèmes qui empêchent un programme concurrent d'avancer. Regarde les <b>indicateurs CPU et progression</b> sous chaque animation : ce sont eux qui permettent de les distinguer.</p>
+  <div class="trio">
+    <div class="tri t-bad reveal">
+      <div class="tri-h"><div class="tt">Interblocage <span class="tag bad">deadlock</span></div><p>Plusieurs threads bloqués en <b>attente mutuelle</b>.</p></div>
+      <div class="mini"><svg viewBox="0 0 300 150" aria-hidden="true">
+        <defs><marker id="mm1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--bad)"/></marker><marker id="mm2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--ok)"/></marker></defs>
+        <rect x="40" y="12" width="70" height="30" rx="6" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2"/><text x="75" y="32" text-anchor="middle" fill="#121212" font-weight="700" font-size="13" font-family="JetBrains Mono,monospace">R1</text>
+        <rect x="190" y="12" width="70" height="30" rx="6" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2"/><text x="225" y="32" text-anchor="middle" fill="#121212" font-weight="700" font-size="13" font-family="JetBrains Mono,monospace">R2</text>
+        <line x1="75" y1="44" x2="75" y2="90" style="stroke:var(--ok)" stroke-width="3" marker-end="url(#mm2)"/>
+        <line x1="225" y1="44" x2="225" y2="90" style="stroke:var(--ok)" stroke-width="3" marker-end="url(#mm2)"/>
+        <line x1="92" y1="102" x2="196" y2="48" style="stroke:var(--bad)" stroke-width="3" class="art-flow" marker-end="url(#mm1)"/>
+        <line x1="208" y1="102" x2="104" y2="48" style="stroke:var(--bad)" stroke-width="3" class="art-flow" marker-end="url(#mm1)"/>
+        <circle cx="75" cy="116" r="17" style="fill:var(--t1);stroke:var(--line)" stroke-width="2.5"/><text x="75" y="121" text-anchor="middle" fill="#121212" font-weight="700" font-size="12">T1</text>
+        <circle cx="225" cy="116" r="17" style="fill:var(--t2);stroke:var(--line)" stroke-width="2.5"/><text x="225" y="121" text-anchor="middle" fill="#121212" font-weight="700" font-size="12">T2</text>
+        <text x="98" y="132" class="zz" style="fill:var(--ink)" font-weight="700" font-size="13">z</text><text x="248" y="132" class="zz d2" style="fill:var(--ink)" font-weight="700" font-size="13">z</text>
+      </svg></div>
+      <div class="metrics">
+        <div class="metric"><span>CPU</span><div class="mb"><i style="width:3%;background:var(--surface-2)"></i></div><span class="mv">0 %</span></div>
+        <div class="metric"><span>Progression</span><div class="mb"><i style="width:35%;background:var(--red)"></i></div><span class="mv">figée</span></div>
+      </div>
+    </div>
+    <div class="tri t-warn reveal">
+      <div class="tri-h"><div class="tt">Famine <span class="tag warn">starvation</span></div><p>Un thread attend indéfiniment, car <b>d'autres prennent toujours</b> la ressource avant lui.</p></div>
+      <div class="mini"><svg viewBox="0 0 300 150" aria-hidden="true">
+        <line x1="10" y1="58" x2="290" y2="58" style="stroke:var(--line)" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+        <rect x="126" y="30" width="48" height="56" rx="7" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2.5"/><text x="150" y="63" text-anchor="middle" fill="#121212" font-weight="700" font-size="11" font-family="JetBrains Mono,monospace">mutex</text>
+        <g class="fam-run"><circle cx="10" cy="58" r="15" style="fill:var(--t4);stroke:var(--line)" stroke-width="2"/><text x="10" y="62" text-anchor="middle" fill="#121212" font-weight="700" font-size="10">H1</text></g>
+        <g class="fam-run d2"><circle cx="10" cy="58" r="15" style="fill:var(--t3);stroke:var(--line)" stroke-width="2"/><text x="10" y="62" text-anchor="middle" fill="#121212" font-weight="700" font-size="10">H2</text></g>
+        <circle cx="56" cy="118" r="22" fill="none" style="stroke:var(--warn)" stroke-width="2.5" class="art-pulse"/>
+        <circle cx="56" cy="118" r="16" style="fill:var(--t1);stroke:var(--line)" stroke-width="2"/><text x="56" y="122" text-anchor="middle" fill="#121212" font-weight="700" font-size="10">L</text>
+        <text x="86" y="114" style="fill:var(--ink)" font-size="11" font-weight="700" font-family="JetBrains Mono,monospace">priorité basse</text><text x="86" y="130" style="fill:var(--warn)" font-size="11" font-weight="700" font-family="JetBrains Mono,monospace">attend… encore…</text>
+      </svg></div>
+      <div class="metrics">
+        <div class="metric"><span>H1, H2</span><div class="mb"><i class="mb-fill" style="background:var(--green)"></i></div><span class="mv">↗</span></div>
+        <div class="metric"><span>L (basse)</span><div class="mb"><i style="width:0"></i></div><span class="mv">0 %</span></div>
+      </div>
+    </div>
+    <div class="tri t-plus reveal">
+      <div class="tri-h"><div class="tt">Livelock <span class="tag plus">actif</span></div><p>Les threads <b>s'agitent</b> sans jamais parvenir à progresser.</p></div>
+      <div class="mini"><svg viewBox="0 0 300 150" aria-hidden="true">
+        <line x1="16" y1="26" x2="284" y2="26" style="stroke:var(--line)" stroke-width="3"/>
+        <line x1="16" y1="124" x2="284" y2="124" style="stroke:var(--line)" stroke-width="3"/>
+        <g class="live"><circle cx="122" cy="75" r="17" style="fill:var(--t1);stroke:var(--line)" stroke-width="2"/><text x="122" y="79" text-anchor="middle" fill="#121212" font-weight="700" font-size="11">T1</text><text x="94" y="80" style="fill:var(--ink)" font-weight="700" font-size="15">→</text></g>
+        <g class="live"><circle cx="178" cy="75" r="17" style="fill:var(--t2);stroke:var(--line)" stroke-width="2"/><text x="178" y="79" text-anchor="middle" fill="#121212" font-weight="700" font-size="11">T2</text><text x="196" y="80" style="fill:var(--ink)" font-weight="700" font-size="15">←</text></g>
+        <text x="150" y="16" text-anchor="middle" style="fill:var(--muted)" font-size="10" font-weight="700" font-family="JetBrains Mono,monospace">« vas-y » · « non, vas-y »…</text>
+      </svg></div>
+      <div class="metrics">
+        <div class="metric"><span>CPU</span><div class="mb"><i class="mb-busy"></i></div><span class="mv">100 %</span></div>
+        <div class="metric"><span>Progression</span><div class="mb"><i class="mb-wobble" style="background:var(--purple)"></i></div><span class="mv">0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tw wide reveal" style="margin-top:20px"><table>
+    <thead><tr><th>Problème</th><th>Ce qui se passe</th><th>Exemple du cours</th></tr></thead>
+    <tbody>
+      <tr><th>Interblocage <span class="muted small">(deadlock)</span></th><td>Plusieurs threads sont bloqués en attente mutuelle.</td><td>T1 possède R1 et attend R2 ; T2 possède R2 et attend R1.</td></tr>
+      <tr><th>Famine <span class="muted small">(starvation)</span></th><td>Un thread attend indéfiniment parce que d'autres accèdent continuellement à la ressource.</td><td>Un thread de faible priorité demande un mutex, mais les threads prioritaires l'obtiennent toujours avant lui.</td></tr>
+      <tr><th>Livelock <span class="muted small">(interblocage actif)</span></th><td>Les threads continuent d'exécuter des opérations, sans progresser.</td><td>Deux threads détectent un conflit, libèrent chacun leur ressource pour laisser passer l'autre, puis recommencent aussitôt.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout info reveal"><span class="ct">Comment les reconnaître</span><p><b>Interblocage</b> : tout le monde dort, le CPU est au repos, rien ne bouge. <b>Livelock</b> : le CPU tourne à fond, mais aucun travail utile n'est fait. <b>Famine</b> : le système avance, sauf un thread toujours laissé de côté.</p></div>
+
+  <h3 class="h3"><span class="sn">1.3</span>Conséquences</h3>
+  <div class="grid g3">
+    <div class="card hover reveal"><span class="idx">1</span><h4>Arrêt de la progression</h4><p>Certaines tâches ne font plus rien.</p></div>
+    <div class="card hover reveal"><span class="idx">2</span><h4>Échéances ratées</h4><p>Les contraintes temporelles ne sont plus respectées.</p></div>
+    <div class="card hover reveal"><span class="idx">3</span><h4>Services bloqués</h4><p>Des fonctionnalités entières deviennent inaccessibles.</p></div>
+    <div class="card hover reveal"><span class="idx">4</span><h4>Ressources gaspillées</h4><p>Mémoire, verrous et threads restent occupés pour rien.</p></div>
+    <div class="card hover reveal"><span class="idx">5</span><h4>Application indisponible</h4><p>Dans le pire cas, tout le programme est figé.</p></div>
+  </div>
+  <div class="callout danger reveal"><span class="ct">En temps réel</span><p>Un interblocage peut faire rater une échéance (<i>deadline</i>) <b>même si le programme ne contient aucune erreur de calcul</b>. Le résultat serait juste… s'il arrivait à temps.</p></div>
+</section>
+
+<!-- ============================ 2. COFFMAN ============================ -->
+<section class="sec" id="coffman">
+  <div class="sec-head">
+    <span class="sec-num">Section 02</span>
+    <h2>Les 4 conditions de Coffman</h2>
+    <p class="lead">Un interblocage ne peut apparaître que si <b>les quatre conditions sont réunies en même temps</b>. Conséquence : pour le prévenir, il suffit d'en rendre <b>une seule</b> impossible.</p>
+  </div>
+
+  <h3 class="h3"><span class="sn">LAB</span>Simulateur : casse une condition</h3>
+  <div class="coff reveal" id="coff" data-rail="Simulateur de Coffman">
+    <div class="coff-list">
+      <label class="coff-card"><input type="checkbox" checked><span class="sw"></span><span class="cc-t"><b>1. Exclusion mutuelle</b><span class="cc-en">Mutual Exclusion · 2.1</span><span class="cc-d">Une ressource ne peut être utilisée que par <b>un seul thread à la fois</b>. Si un thread possède le mutex, les autres attendent sa libération.</span></span></label>
+      <label class="coff-card"><input type="checkbox" checked><span class="sw"></span><span class="cc-t"><b>2. Possession et attente</b><span class="cc-en">Hold and Wait · 2.2</span><span class="cc-d">Un thread <b>conserve</b> une ressource déjà acquise <b>tout en attendant</b> une autre. T1 possède M1 et demande M2.</span></span></label>
+      <label class="coff-card"><input type="checkbox" checked><span class="sw"></span><span class="cc-t"><b>3. Absence de préemption</b><span class="cc-en">No Preemption · 2.3</span><span class="cc-d">Une ressource <b>ne peut pas être retirée de force</b>. Un thread ne peut pas forcer la libération d'un mutex POSIX détenu par un autre.</span></span></label>
+      <label class="coff-card"><input type="checkbox" checked><span class="sw"></span><span class="cc-t"><b>4. Attente circulaire</b><span class="cc-en">Circular Wait · 2.4</span><span class="cc-d">Il existe une <b>chaîne fermée</b> de threads où chacun attend une ressource détenue par le suivant : T1 → T2 → T3 → T1.</span></span></label>
+    </div>
+    <div class="coff-verdict" id="coff-v" data-state="danger" aria-live="polite">
+      <span class="tag y">Verdict</span>
+      <div class="chain" aria-hidden="true"><span class="lnk">1</span><span class="jt"></span><span class="lnk">2</span><span class="jt"></span><span class="lnk">3</span><span class="jt"></span><span class="lnk">4</span></div>
+      <div class="cv-big"></div>
+      <div class="cv-txt"></div>
+    </div>
+  </div>
+  <p class="small muted" style="margin-top:12px">Clique sur un interrupteur pour « casser » une condition et voir comment l'empêcher en pratique.</p>
+
+  <h3 class="h3"><span class="sn">2.4</span>L'attente circulaire avec trois threads</h3>
+  <figure class="demo" id="d-circ3">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>T1 attend T2, qui attend T3, qui attend T1</b><small>L'exemple de la section 2.4 : la chaîne se referme.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto">
+      <svg class="dsvg" viewBox="58 0 524 350" role="img" aria-label="Cycle entre trois threads et trois mutex">
+        <defs>
+          <marker id="c3o" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--ok)"/></marker>
+          <marker id="c3b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--bad)"/></marker>
+        </defs>
+        <g data-s="h1" class="held"><line x1="229" y1="92" x2="289" y2="58" marker-end="url(#c3o)"/></g>
+        <g data-s="h2" class="held"><line x1="437" y1="137" x2="437" y2="204" marker-end="url(#c3o)"/></g>
+        <g data-s="h3" class="held"><line x1="294" y1="295" x2="234" y2="260" marker-end="url(#c3o)"/></g>
+        <g data-s="w1" class="wait"><line x1="346" y1="55" x2="406" y2="89" marker-end="url(#c3b)"/></g>
+        <g data-s="w2" class="wait"><line x1="411" y1="257" x2="351" y2="292" marker-end="url(#c3b)"/></g>
+        <g data-s="w3" class="wait"><line x1="203" y1="212" x2="203" y2="145" marker-end="url(#c3b)"/></g>
+        <g data-c="m1" class="res"><rect x="173" y="83" width="60" height="48" rx="10"/><text x="203" y="113" class="rn" style="font-size:15px">M1</text></g>
+        <g data-c="m2" class="res"><rect x="407" y="83" width="60" height="48" rx="10"/><text x="437" y="113" class="rn" style="font-size:15px">M2</text></g>
+        <g data-c="m3" class="res"><rect x="290" y="286" width="60" height="48" rx="10"/><text x="320" y="316" class="rn" style="font-size:15px">M3</text></g>
+        <g data-c="t1" class="th"><circle class="ring" cx="320" cy="40" r="36"/><circle class="body" cx="320" cy="40" r="28" style="fill:var(--t1)"/><text x="320" y="46" class="name">T1</text><text x="364" y="30" class="st" style="text-anchor:start" data-v="s1"></text></g>
+        <g data-c="t2" class="th"><circle class="ring" cx="437" cy="242" r="36"/><circle class="body" cx="437" cy="242" r="28" style="fill:var(--t2)"/><text x="437" y="248" class="name">T2</text><text x="482" y="247" class="st" style="text-anchor:start" data-v="s2"></text></g>
+        <g data-c="t3" class="th"><circle class="ring" cx="203" cy="242" r="36"/><circle class="body" cx="203" cy="242" r="28" style="fill:var(--t3)"/><text x="203" y="248" class="name">T3</text><text x="158" y="247" class="st" style="text-anchor:end" data-v="s3"></text></g>
+        <g data-s="cyc" class="pill-bad pulse"><rect x="206" y="156" width="228" height="36" rx="18"/><text x="320" y="179">T1 → T2 → T3 → T1</text></g>
+      </svg>
+    </div></div>
+  </figure>
+
+  <div class="tw reveal"><table>
+    <thead><tr><th>Condition</th><th>Signification (tableau 2 du cours)</th></tr></thead>
+    <tbody>
+      <tr><th>Exclusion mutuelle</th><td>Une ressource est utilisée par un seul thread.</td></tr>
+      <tr><th>Possession et attente</th><td>Un thread conserve une ressource et en demande une autre.</td></tr>
+      <tr><th>Absence de préemption</th><td>Une ressource ne peut pas être retirée de force.</td></tr>
+      <tr><th>Attente circulaire</th><td>Les threads forment une chaîne d'attente cyclique.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================ 3. EXEMPLE 1 ============================ -->
+<section class="sec" id="ex-mutex">
+  <div class="sec-head">
+    <span class="sec-num">Section 03 · cours 3.1</span>
+    <h2>Exemple 1 : deux threads, deux mutex</h2>
+    <p class="lead">Un programme <b>syntaxiquement correct</b>, qui utilise bien les fonctions POSIX… et qui peut pourtant se figer pour toujours.</p>
+  </div>
+  <div class="callout info reveal"><span class="ct">Énoncé</span>
+    <p>Deux threads T1 et T2 accèdent à deux ressources protégées par deux mutex M1 et M2 :</p>
+    <ul class="checks"><li>T1 verrouille <b>M1</b>, puis demande <b>M2</b>.</li><li>T2 verrouille <b>M2</b>, puis demande <b>M1</b>.</li></ul>
+  </div>
+
+  <figure class="demo" id="d-ex1">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Exécution pas à pas, avec la sortie du terminal</b><small>Deux ordonnancements possibles du <b>même</b> programme.</small></div>
+      <div class="scen"><button type="button" class="on">Interblocage</button><button type="button">Sans blocage</button></div></figcaption>
+    <div class="demo-body">
+      <div class="stage auto"><svg class="dsvg" id="g-ex1" role="img" aria-label="Graphe M1 M2 T1 T2"></svg><div class="snote"><span data-c="mn" data-v="main">main()</span></div></div>
+      <div class="extras">
+<pre class="code" data-title="thread1">
+void *thread1(void *arg)
+{
+    pthread_mutex_lock(&M1);                    ⟦a1⟧
+    printf("T1 : verrouillage de M1\n");        ⟦a2⟧
+    sleep(1);                                   ⟦a3⟧
+    printf("T1 : attente de M2\n");             ⟦a4⟧
+    pthread_mutex_lock(&M2);                    ⟦a5⟧
+    printf("T1 : utilisation de M1 et M2\n");   ⟦a6⟧
+    pthread_mutex_unlock(&M2);                  ⟦a7⟧
+    pthread_mutex_unlock(&M1);                  ⟦a8⟧
+    return NULL;
+}
+</pre>
+<pre class="code" data-title="thread2">
+void *thread2(void *arg)
+{
+    pthread_mutex_lock(&M2);                    ⟦b1⟧
+    printf("T2 : verrouillage de M2\n");        ⟦b2⟧
+    sleep(1);                                   ⟦b3⟧
+    printf("T2 : attente de M1\n");             ⟦b4⟧
+    pthread_mutex_lock(&M1);                    ⟦b5⟧
+    printf("T2 : utilisation de M1 et M2\n");   ⟦b6⟧
+    pthread_mutex_unlock(&M1);                  ⟦b7⟧
+    pthread_mutex_unlock(&M2);                  ⟦b8⟧
+    return NULL;
+}
+</pre>
+<pre class="code" data-title="main">
+pthread_create(&T1, NULL, thread1, NULL);   ⟦m1⟧
+pthread_create(&T2, NULL, thread2, NULL);   ⟦m2⟧
+pthread_join(T1, NULL);                     ⟦m3⟧
+pthread_join(T2, NULL);                     ⟦m4⟧
+</pre>
+        <div class="console" data-console><div class="con-bar">Terminal</div><div class="con-b"></div></div>
+        <div class="tw" data-tab="Étapes"><table>
+          <thead><tr><th>Étape</th><th>Thread T1</th><th>Thread T2</th></tr></thead>
+          <tbody>
+            <tr data-k="r1"><td>1</td><td>Verrouille M1</td><td></td></tr>
+            <tr data-k="r2"><td>2</td><td></td><td>Verrouille M2</td></tr>
+            <tr data-k="r3"><td>3</td><td>Demande M2</td><td></td></tr>
+            <tr data-k="r4"><td>4</td><td></td><td>Demande M1</td></tr>
+            <tr data-k="r5"><td>5</td><td class="no">Bloqué</td><td class="no">Bloqué</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </figure>
+
+  <div class="grid g2">
+    <div class="callout danger reveal"><span class="ct">Possible, pas certain</span><p><code>sleep(1)</code> ne garantit pas l'interblocage : il rend le scénario <b>plus facile à observer</b>, mais l'ordonnancement reste <b>non déterministe</b>. Les deux threads peuvent aussi s'exécuter l'un après l'autre sans problème.</p></div>
+    <div class="callout retenir reveal"><span class="ct">Ce qu'on observe</span><p>En cas d'interblocage, le programme <b>ne se termine pas</b> : les deux <code>pthread_join()</code> du <code>main</code> attendent des threads qui ne finiront jamais. Pas de plantage, pas de message : il se fige.</p></div>
+  </div>
+
+  <details class="more reveal"><summary>Voir le programme complet du cours</summary>
+<pre class="code" data-title="exemple1.c">
+#include &lt;stdio.h>
+#include &lt;pthread.h>
+#include &lt;unistd.h>
+
+pthread_mutex_t M1 = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t M2 = PTHREAD_MUTEX_INITIALIZER;
+
+void *thread1(void *arg)
+{
+    pthread_mutex_lock(&M1);
+    printf("T1 : verrouillage de M1\n");
+    sleep(1);
+    printf("T1 : attente de M2\n");
+    pthread_mutex_lock(&M2);
+    printf("T1 : utilisation de M1 et M2\n");
+    pthread_mutex_unlock(&M2);
+    pthread_mutex_unlock(&M1);
+    return NULL;
+}
+
+void *thread2(void *arg)
+{
+    pthread_mutex_lock(&M2);
+    printf("T2 : verrouillage de M2\n");
+    sleep(1);
+    printf("T2 : attente de M1\n");
+    pthread_mutex_lock(&M1);
+    printf("T2 : utilisation de M1 et M2\n");
+    pthread_mutex_unlock(&M1);
+    pthread_mutex_unlock(&M2);
+    return NULL;
+}
+
+int main()
+{
+    pthread_t T1, T2;
+
+    pthread_create(&T1, NULL, thread1, NULL);
+    pthread_create(&T2, NULL, thread2, NULL);
+
+    pthread_join(T1, NULL);
+    pthread_join(T2, NULL);
+
+    pthread_mutex_destroy(&M1);
+    pthread_mutex_destroy(&M2);
+    return 0;
+}
+</pre>
+  </details>
+</section>
+
+<!-- ============================ 4. EXEMPLE 2 ============================ -->
+<section class="sec" id="ex-sem">
+  <div class="sec-head">
+    <span class="sec-num">Section 04 · cours 3.2</span>
+    <h2>Exemple 2 : interblocage avec des sémaphores</h2>
+    <p class="lead">Les interblocages ne concernent pas que les mutex. Dès que des ressources uniques sont acquises <b>dans des ordres différents</b>, le même piège se referme.</p>
+  </div>
+  <div class="callout info reveal"><span class="ct">Énoncé</span>
+    <p>Deux sémaphores <b>S1</b> et <b>S2</b>, initialisés à <b>1</b> : chacun représente une ressource disponible en un seul exemplaire.</p>
+    <ul class="checks"><li>T1 fait <code>sem_wait(&amp;S1)</code>, puis demande S2.</li><li>T2 fait <code>sem_wait(&amp;S2)</code>, puis demande S1.</li></ul>
+  </div>
+
+  <figure class="demo" id="d-ex2">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Le même cycle, avec des sem_wait()</b><small>La valeur de chaque sémaphore est affichée dans sa boîte.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage auto"><svg class="dsvg" id="g-ex2" role="img" aria-label="Graphe S1 S2 T1 T2"></svg></div>
+      <div class="extras">
+<pre class="code" data-title="thread1">
+void *thread1(void *arg)
+{
+    sem_wait(&S1);                          ⟦a1⟧
+    printf("T1 : acquisition de S1\n");     ⟦a2⟧
+    sleep(1);                               ⟦a3⟧
+    printf("T1 : attente de S2\n");         ⟦a4⟧
+    sem_wait(&S2);                          ⟦a5⟧
+    printf("T1 : utilisation des ressources\n");
+    sem_post(&S2);
+    sem_post(&S1);
+    return NULL;
+}
+</pre>
+<pre class="code" data-title="thread2">
+void *thread2(void *arg)
+{
+    sem_wait(&S2);                          ⟦b1⟧
+    printf("T2 : acquisition de S2\n");     ⟦b2⟧
+    sleep(1);                               ⟦b3⟧
+    printf("T2 : attente de S1\n");         ⟦b4⟧
+    sem_wait(&S1);                          ⟦b5⟧
+    printf("T2 : utilisation des ressources\n");
+    sem_post(&S1);
+    sem_post(&S2);
+    return NULL;
+}
+</pre>
+<pre class="code" data-title="main">
+sem_init(&S1, 0, 1);    ⟦i1⟧
+sem_init(&S2, 0, 1);    ⟦i2⟧
+pthread_create(&T1, NULL, thread1, NULL);
+pthread_create(&T2, NULL, thread2, NULL);
+pthread_join(T1, NULL);
+pthread_join(T2, NULL);
+</pre>
+        <div class="console" data-console><div class="con-bar">Terminal</div><div class="con-b"></div></div>
+      </div>
+    </div>
+  </figure>
+  <div class="key reveal"><span class="kt">Le point clé</span><p>Un sémaphore initialisé à 1 représente une ressource unique : il se comporte comme un verrou. <b>Le problème ne vient pas de l'outil, mais de l'ordre d'acquisition.</b> T1 détient S1 et attend S2, T2 détient S2 et attend S1 : les deux <code>sem_wait()</code> restent bloqués.</p></div>
+  <div class="callout info reveal"><span class="ct">Remarque du cours</span><p>Dans un programme réel, il faut aussi vérifier les valeurs de retour de <code>sem_init()</code>, <code>sem_wait()</code> et <code>sem_post()</code>.</p></div>
+</section>
+
+<!-- ============================ 5. INDIRECT ============================ -->
+<section class="sec" id="indirect">
+  <div class="sec-head">
+    <span class="sec-num">Section 05 · cours 3.3</span>
+    <h2>L'interblocage indirect, caché dans les appels</h2>
+    <p class="lead">Quand les mutex sont pris dans des <b>fonctions différentes</b>, le cycle devient invisible à la lecture : chaque fonction, prise seule, a l'air correcte.</p>
+  </div>
+  <figure class="demo" id="d-ind">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Deux piles d'appels qui s'emmêlent</b><small>Chaque bloc est un appel de fonction ; la pile grandit vers le haut.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:330px">
+        <div class="zone" style="left:2%;top:4%;width:38%;height:92%"><span class="zl">Thread X · pile ↑</span></div>
+        <div class="zone" style="left:60%;top:4%;width:38%;height:92%"><span class="zl">Thread Y · pile ↑</span></div>
+        <div class="box" data-c="m1" style="left:42.5%;top:14%;width:15%;height:26%"><span class="mxline">M1</span><small data-v="m1o">libre</small></div>
+        <div class="box" data-c="m2" style="left:42.5%;top:60%;width:15%;height:26%"><span class="mxline">M2</span><small data-v="m2o">libre</small></div>
+        <div class="frame" data-s="fA" data-c="fA" style="left:5%;top:63%;width:32%;height:27%"><b>fonction_A()</b><code data-v="fAl">lock(&amp;M1)</code></div>
+        <div class="frame" data-s="fB" data-c="fB" style="left:5%;top:27%;width:32%;height:27%"><b>fonction_B()</b><code data-v="fBl">lock(&amp;M2)</code></div>
+        <div class="frame" data-s="fC" data-c="fC" style="left:63%;top:63%;width:32%;height:27%"><b>fonction_C()</b><code data-v="fCl">lock(&amp;M2)</code></div>
+        <div class="frame" data-s="fD" data-c="fD" style="left:63%;top:27%;width:32%;height:27%"><b>fonction_D()</b><code data-v="fDl">lock(&amp;M1)</code></div>
+        <span class="spill" data-s="cyc">CYCLE</span>
+      </div>
+      <div class="extras">
+<pre class="code" data-title="thread X">
+void fonction_B(void)
+{
+    pthread_mutex_lock(&M2);      ⟦B2⟧
+    /* ... */
+    pthread_mutex_unlock(&M2);
+}
+
+void fonction_A(void)
+{
+    pthread_mutex_lock(&M1);      ⟦A2⟧
+    fonction_B();                 ⟦A3⟧
+    pthread_mutex_unlock(&M1);
+}
+</pre>
+<pre class="code" data-title="thread Y">
+void fonction_D(void)
+{
+    pthread_mutex_lock(&M1);      ⟦D2⟧
+    /* ... */
+    pthread_mutex_unlock(&M1);
+}
+
+void fonction_C(void)
+{
+    pthread_mutex_lock(&M2);      ⟦C2⟧
+    fonction_D();                 ⟦C3⟧
+    pthread_mutex_unlock(&M2);
+}
+</pre>
+      </div>
+    </div>
+  </figure>
+  <div class="callout retenir reveal"><span class="ct">Conclusion du cours</span><p>L'analyse des interblocages doit porter sur <b>l'ensemble du programme</b>, et pas seulement sur chaque fonction prise séparément. Astuce : indique en commentaire quels mutex chaque fonction prend.</p></div>
+</section>
+
+<!-- ============================ 6. DÉTECTION ============================ -->
+<section class="sec" id="detection">
+  <div class="sec-head">
+    <span class="sec-num">Section 06 · cours 4</span>
+    <h2>Détection : le graphe d'allocation des ressources</h2>
+    <p class="lead">Détecter, c'est repérer une situation où plusieurs threads s'attendent mutuellement. La méthode classique : dessiner qui détient quoi et qui demande quoi, puis <b>chercher un cycle</b>.</p>
+  </div>
+
+  <h3 class="h3"><span class="sn">4.2</span>Les deux types d'arêtes</h3>
+  <div class="grid g2">
+    <div class="card reveal">
+      <svg viewBox="0 0 260 70" style="width:100%;height:70px;margin-bottom:8px" aria-hidden="true"><defs><marker id="dq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--warn)"/></marker></defs>
+        <circle cx="40" cy="35" r="22" style="fill:var(--t1);stroke:var(--line)" stroke-width="2.5"/><text x="40" y="40" text-anchor="middle" fill="#121212" font-weight="700">T1</text>
+        <line x1="66" y1="35" x2="188" y2="35" style="stroke:var(--warn)" stroke-width="3.5" stroke-dasharray="8 6" marker-end="url(#dq)"/>
+        <rect x="196" y="13" width="44" height="44" rx="8" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2.5"/><text x="218" y="40" text-anchor="middle" fill="#121212" font-weight="700" font-family="JetBrains Mono,monospace">M1</text></svg>
+      <h4>T1 → M1 : demande</h4><p>Une flèche d'un <b>thread</b> vers une <b>ressource</b> : le thread <b>demande</b> (attend) cette ressource.</p>
+    </div>
+    <div class="card reveal">
+      <svg viewBox="0 0 260 70" style="width:100%;height:70px;margin-bottom:8px" aria-hidden="true"><defs><marker id="dh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--ok)"/></marker></defs>
+        <rect x="18" y="13" width="44" height="44" rx="8" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2.5"/><text x="40" y="40" text-anchor="middle" fill="#121212" font-weight="700" font-family="JetBrains Mono,monospace">M1</text>
+        <line x1="68" y1="35" x2="190" y2="35" style="stroke:var(--ok)" stroke-width="3.5" marker-end="url(#dh)"/>
+        <circle cx="218" cy="35" r="22" style="fill:var(--t1);stroke:var(--line)" stroke-width="2.5"/><text x="218" y="40" text-anchor="middle" fill="#121212" font-weight="700">T1</text></svg>
+      <h4>M1 → T1 : détenue par</h4><p>Une flèche d'une <b>ressource</b> vers un <b>thread</b> : la ressource est <b>détenue</b> par ce thread.</p>
+    </div>
+  </div>
+  <div class="key reveal"><span class="kt">Règle de détection</span><p>Avec des ressources à <b>instance unique</b> (un mutex, un sémaphore initialisé à 1), <b>la présence d'un cycle dans le graphe indique un interblocage</b>.</p></div>
+
+  <h3 class="h3"><span class="sn">4.3</span>Labo : lance l'algorithme de détection</h3>
+  <p>L'algorithme part de chaque thread et <b>suit les flèches</b> (parcours en profondeur). S'il retombe sur un nœud <b>déjà présent sur le chemin en cours</b>, il a trouvé un cycle. Fais d'abord ta prédiction !</p>
+  <div class="rag reveal" id="rag" data-rail="Labo : graphe d'allocation">
+    <div class="demo-h"><span class="demo-ic">LAB</span><div class="dt"><b>Graphe d'allocation des ressources</b><small>Choisis un scénario, prédis, puis lance la détection.</small></div><div class="scen" id="rag-tabs"></div></div>
+    <div class="rag-body">
+      <div class="rag-stage">
+        <svg class="rag-svg" id="rag-svg" viewBox="0 0 640 350" role="img" aria-label="Graphe d'allocation des ressources"></svg>
+        <div class="rag-legend"><span><i></i>M → T : détenue par</span><span><i class="req"></i>T → M : demande</span><span>● thread · ■ ressource</span></div>
+      </div>
+      <div class="rag-side">
+        <p class="small" id="rag-note" style="margin:0"></p>
+        <div class="tw"><table><thead><tr><th>Thread</th><th>Détient</th><th>Demande</th></tr></thead><tbody id="rag-table"></tbody></table></div>
+        <div><b class="small">Ta prédiction :</b><div class="predict"><button class="ib" type="button" data-p="1">Il y a un cycle</button><button class="ib" type="button" data-p="0">Pas de cycle</button></div></div>
+        <div class="btns"><button class="btn primary" type="button" id="rag-run">Lancer la détection</button><button class="btn" type="button" id="rag-reset" aria-label="Réinitialiser">↺</button></div>
+        <ol class="rag-log" id="rag-log" aria-live="polite"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout danger reveal"><span class="ct">À retenir</span><p><b>POSIX ne fournit pas de fonction générale</b> qui détecte automatiquement tous les interblocages d'un programme. L'analyse des dépendances entre mutex, les outils de diagnostic et les tests restent indispensables.</p></div>
+  <div class="grid g2">
+    <div class="card c-purple reveal"><span class="kicker">Complément · outil</span><h4>Valgrind Helgrind</h4><p><code>valgrind --tool=helgrind ./prog</code> signale les mutex pris dans des <b>ordres incohérents</b>, même quand l'interblocage ne s'est pas produit pendant l'exécution.</p></div>
+    <div class="card c-purple reveal"><span class="kicker">Complément · outil</span><h4>gdb sur un programme figé</h4><p><code>gdb -p &lt;PID&gt;</code> puis <code>thread apply all bt</code> : affiche la ligne où chaque thread est bloqué (souvent un <code>pthread_mutex_lock</code>).</p></div>
+  </div>
+</section>
+
+<!-- ============================ 7. ORDRE GLOBAL ============================ -->
+<section class="sec" id="ordre">
+  <div class="sec-head">
+    <span class="sec-num">Section 07 · cours 5.1</span>
+    <h2>Prévention par ordre d'acquisition des mutex</h2>
+    <p class="lead">Prévenir, c'est concevoir le programme pour qu'au moins une condition de Coffman soit <b>impossible</b>. La technique la plus simple et la plus efficace : un <b>ordre global</b>.</p>
+  </div>
+  <div class="callout info reveal"><span class="ct">Vocabulaire du cours · section 5</span><p>Le support intitule cette partie « Prévention <b>et évitement</b> ». Ici, les deux mots veulent dire la même chose : on <b>conçoit</b> le programme pour qu'une des quatre conditions de Coffman ne puisse jamais apparaître. On n'attend pas l'interblocage pour le réparer. Les trois techniques de cette partie (ordre global, <code>trylock</code>, <code>timedlock</code>) sont rangées dans cette section du cours.</p></div>
+  <div class="key reveal"><span class="kt">Principe · solution recommandée</span><p>On fixe un ordre unique, par exemple <code>M1 &lt; M2 &lt; M3</code>, et <b>tous les threads</b> qui prennent plusieurs mutex le respectent. Une attente circulaire devient alors impossible.</p></div>
+  <div class="grid g3">
+    <div class="card c-green reveal"><h4>✓ M1 puis M2</h4><p>Ordre croissant : autorisé.</p></div>
+    <div class="card c-green reveal"><h4>✓ M1 puis M3</h4><p>On peut sauter un mutex, tant qu'on monte.</p></div>
+    <div class="card c-red reveal"><h4>✗ M2 puis M1</h4><p>Jamais : on redescendrait dans l'ordre.</p></div>
+  </div>
+
+  <h3 class="h3"><span class="sn">LAB</span>Valide une séquence de verrouillage</h3>
+  <div class="seqlab reveal" id="seq">
+    <div class="seq-btns"><span class="small muted">Le thread verrouille :</span><button class="mbtn" type="button" data-m="1">M1</button><button class="mbtn" type="button" data-m="2">M2</button><button class="mbtn" type="button" data-m="3">M3</button><button class="btn sm" type="button" data-r style="margin-left:auto">Vider</button></div>
+    <div class="seq-view"></div>
+    <div class="seq-msg"></div>
+  </div>
+
+  <h3 class="h3"><span class="sn">5.1</span>L'exemple 1 corrigé</h3>
+  <figure class="demo" id="d-ordre">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>M1 → M2 pour tout le monde</b><small>Même scénario qu'avant, mais T2 demande d'abord M1.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage auto"><svg class="dsvg" id="g-ordre" role="img" aria-label="Graphe ordre global"></svg></div>
+      <div class="extras">
+<pre class="code" data-title="thread1">
+void *thread1(void *arg)
+{
+    pthread_mutex_lock(&M1);                     ⟦a1⟧
+    printf("T1 : verrouillage de M1\n");
+    sleep(1);                                    ⟦a2⟧
+    pthread_mutex_lock(&M2);                     ⟦a3⟧
+    printf("T1 : verrouillage de M2\n");
+    printf("T1 : utilisation des ressources\n"); ⟦a4⟧
+    pthread_mutex_unlock(&M2);                   ⟦a5⟧
+    pthread_mutex_unlock(&M1);                   ⟦a6⟧
+    return NULL;
+}
+</pre>
+<pre class="code" data-title="thread2 (corrigé)">
+void *thread2(void *arg)
+{
+    pthread_mutex_lock(&M1);                     ⟦b1⟧
+    printf("T2 : verrouillage de M1\n");
+    sleep(1);                                    ⟦b2⟧
+    pthread_mutex_lock(&M2);                     ⟦b3⟧
+    printf("T2 : verrouillage de M2\n");
+    printf("T2 : utilisation des ressources\n"); ⟦b4⟧
+    pthread_mutex_unlock(&M2);                   ⟦b5⟧
+    pthread_mutex_unlock(&M1);                   ⟦b6⟧
+    return NULL;
+}
+</pre>
+        <div class="console" data-console><div class="con-bar">Terminal</div><div class="con-b"></div></div>
+      </div>
+    </div>
+  </figure>
+  <div class="grid g2">
+    <div class="card c-green reveal"><span class="kicker">Avantage</span><p>Simple à mettre en œuvre, aucun mécanisme supplémentaire. Elle casse la condition d'<b>attente circulaire</b>.</p></div>
+    <div class="card c-orange reveal"><span class="kicker">Limite</span><p>Elle impose une <b>discipline globale</b> : toutes les fonctions qui manipulent plusieurs mutex doivent respecter le même ordre (pense à l'interblocage indirect !).</p></div>
+  </div>
+</section>
+
+<!-- ============================ 8. TRYLOCK ============================ -->
+<section class="sec" id="trylock">
+  <div class="sec-head">
+    <span class="sec-num">Section 08 · cours 5.2</span>
+    <h2>Utiliser pthread_mutex_trylock()</h2>
+    <p class="lead">Tenter de prendre un mutex <b>sans jamais se bloquer</b> : si le mutex est occupé, la fonction rend la main immédiatement.</p>
+  </div>
+  <div class="grid g2">
+<pre class="code reveal" data-title="Prototype">
+int pthread_mutex_trylock(pthread_mutex_t *mutex);
+</pre>
+    <div class="tw reveal"><table><thead><tr><th>Retour</th><th>Signification</th></tr></thead><tbody>
+      <tr><td><code>0</code></td><td class="y">Acquisition réussie</td></tr>
+      <tr><td><code>EBUSY</code></td><td>Mutex déjà verrouillé (on n'attend pas)</td></tr>
+      <tr><td>autre</td><td class="no">Erreur</td></tr>
+    </tbody></table></div>
+  </div>
+  <p style="margin-top:18px">Contrairement à <code>pthread_mutex_lock()</code>, <code>trylock</code> ne met pas le thread en attente. Premier exemple du cours : si M2 est indisponible, T1 abandonne et libère M1.</p>
+<pre class="code reveal" data-title="Exemple simple">
+void *thread1(void *arg)
+{
+    pthread_mutex_lock(&M1);
+    if (pthread_mutex_trylock(&M2) == 0)
+    {
+        printf("T1 : M1 et M2 acquis\n");
+        pthread_mutex_unlock(&M2);
+    }
+    else
+    {
+        printf("T1 : M2 indisponible\n");
+    }
+    pthread_mutex_unlock(&M1);
+    return NULL;
+}
+</pre>
+
+  <h3 class="h3"><span class="sn">5.2</span>Stratégie avec deux mutex</h3>
+  <figure class="demo" id="d-try">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>« Je lâche tout et je réessaie »</b><small>T1 exécute <code>traitement()</code> ; T2 prend les mutex dans l'ordre inverse.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage auto"><svg class="dsvg" id="g-try" role="img" aria-label="Graphe trylock"></svg></div>
+      <div class="extras">
+<pre class="code" data-title="T1 · traitement()">
+void traitement(void)
+{
+    while (1)
+    {
+        pthread_mutex_lock(&M1);                 ⟦a⟧
+        if (pthread_mutex_trylock(&M2) == 0)     ⟦b⟧
+        {
+            // Les deux mutex sont acquis
+            printf("Traitement en cours\n");     ⟦c⟧
+            pthread_mutex_unlock(&M2);           ⟦d⟧
+            pthread_mutex_unlock(&M1);           ⟦d2⟧
+            break;                               ⟦e⟧
+        }
+        // M2 indisponible : libération de M1
+        pthread_mutex_unlock(&M1);               ⟦f⟧
+        sleep(1);                                ⟦g⟧
+    }
+}
+</pre>
+<pre class="code" data-title="T2 · ordre inverse">
+pthread_mutex_lock(&M2);      ⟦x1⟧
+pthread_mutex_lock(&M1);      ⟦x2⟧
+/* travail avec M1 et M2 */   ⟦x3⟧
+pthread_mutex_unlock(&M1);
+pthread_mutex_unlock(&M2);    ⟦x4⟧
+</pre>
+        <div class="console" data-console><div class="con-bar">Terminal</div><div class="con-b"></div></div>
+      </div>
+    </div>
+  </figure>
+  <div class="grid g2">
+    <div class="callout retenir reveal"><span class="ct">Pourquoi ça marche</span><p>Un thread <b>ne conserve pas M1</b> quand il ne peut pas obtenir M2 : la condition « <b>possession et attente</b> » est cassée, donc pas d'attente circulaire dans ce scénario.</p></div>
+    <div class="callout danger reveal"><span class="ct">Limite</span><p>Risque de <b>famine</b> si un thread échoue continuellement, et d'<b>attentes actives répétées</b>. Si deux threads font la même chose en symétrique, ils peuvent tomber dans un <a href="#intro">livelock</a>. Il faut un délai de reprise ou une politique d'équité.</p></div>
+  </div>
+</section>
+
+<!-- ============================ 9. TIMEDLOCK ============================ -->
+<section class="sec" id="timedlock">
+  <div class="sec-head">
+    <span class="sec-num">Section 09 · cours 5.3</span>
+    <h2>Utiliser pthread_mutex_timedlock()</h2>
+    <p class="lead">Attendre un mutex, mais <b>pas au-delà d'une date limite</b>. Un compromis entre <code>lock</code> (attente infinie) et <code>trylock</code> (aucune attente).</p>
+  </div>
+  <div class="grid g2">
+<pre class="code reveal" data-title="Prototype">
+int pthread_mutex_timedlock(
+    pthread_mutex_t *mutex,
+    const struct timespec *abs_timeout
+);
+</pre>
+    <div class="tw reveal"><table><thead><tr><th>Retour</th><th>Signification</th></tr></thead><tbody>
+      <tr><td><code>0</code></td><td class="y">Acquisition réussie</td></tr>
+      <tr><td><code>ETIMEDOUT</code></td><td>Délai dépassé</td></tr>
+      <tr><td>autre</td><td class="no">Erreur</td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="callout analogy reveal"><span class="ct">Piège classique</span><p><code>abs_timeout</code> est une <b>date absolue</b> (« jusqu'à 14 h 03 min 12 s »), pas une durée (« pendant 2 s »). On lit l'heure actuelle avec <code>clock_gettime()</code>, puis on ajoute le délai.</p></div>
+
+  <figure class="demo" id="d-timed">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Le compte à rebours de timedlock</b><small>T2 tient le mutex ; T1 accepte d'attendre 2 s au maximum.</small></div>
+      <div class="scen"><button type="button" class="on">Libéré à temps</button><button type="button">Délai dépassé</button></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:320px">
+        <div class="box" data-c="mxb" style="left:34%;top:4%;width:32%;height:21%"><span class="mxline">mutex</span><small>détenteur : <b data-v="own">T2</b></small></div>
+        <div class="zone" style="left:2%;top:31%;width:28%;height:38%"><span class="zl">T1 veut le mutex</span></div>
+        <div class="zone" data-c="cs" style="left:35%;top:31%;width:30%;height:38%"><span class="zl">Section critique</span></div>
+        <div class="zone" style="left:70%;top:31%;width:28%;height:38%"><span class="zl">Sorti</span></div>
+        <div class="tok" data-tok="T1" style="--c:var(--t1)">T1</div>
+        <div class="tok" data-tok="T2" style="--c:var(--t2)">T2</div>
+        <div class="timer" data-c="tm"><div class="tl-l"><span>abs_timeout = maintenant + 2 s</span><b data-v="tmv">—</b></div><div class="tbar"><div class="tf"></div></div></div>
+      </div>
+      <div class="extras">
+<pre class="code" data-title="exemple du cours">
+void *thread_function(void *arg)
+{
+    struct timespec limite;
+    clock_gettime(CLOCK_REALTIME, &limite);             ⟦l1⟧
+    limite.tv_sec += 2;                                 ⟦l2⟧
+
+    int ret = pthread_mutex_timedlock(&mutex, &limite); ⟦l3⟧
+
+    if (ret == 0)                                       ⟦l4⟧
+    {
+        printf("Mutex acquis avec succes\n");           ⟦l5⟧
+        // Section critique
+        pthread_mutex_unlock(&mutex);                   ⟦l6⟧
+    }
+    else if (ret == ETIMEDOUT)                          ⟦l7⟧
+    {
+        printf("Delai depasse : mutex indisponible\n"); ⟦l8⟧
+    }
+    else
+    {
+        printf("Erreur lors du verrouillage : %d\n", ret);
+    }
+    return NULL;
+}
+</pre>
+        <div class="console" data-console><div class="con-bar">Terminal</div><div class="con-b"></div></div>
+      </div>
+    </div>
+  </figure>
+  <div class="grid g2">
+    <div class="callout danger reveal"><span class="ct">Analyse</span><p><code>timedlock</code> évite une <b>attente infinie</b> sur un mutex. Mais il <b>ne garantit pas à lui seul</b> l'absence d'interblocage : des threads peuvent toujours conserver des ressources et s'attendre, simplement pendant une durée limitée.</p></div>
+    <div class="callout info reveal"><span class="ct">Remarque temps réel</span><p>L'échéance se base normalement sur <code>CLOCK_REALTIME</code> : si l'horloge système est modifiée (NTP, réglage manuel), le délai réel change. La disponibilité des horloges dépend de l'implémentation POSIX. <span class="tag plus">complément</span> glibc ≥ 2.30 propose <code>pthread_mutex_clocklock()</code>, qui accepte <code>CLOCK_MONOTONIC</code>.</p></div>
+  </div>
+</section>
+
+<!-- ============================ 10. SYNTHÈSE ============================ -->
+<section class="sec" id="synthese">
+  <div class="sec-head">
+    <span class="sec-num">Section 10</span>
+    <h2>Synthèse : le workflow anti-interblocage</h2>
+    <p class="lead">Le chapitre se résume en un raisonnement en six étapes, et deux tableaux qu'il faut savoir refaire.</p>
+  </div>
+  <div class="flow">
+    <div class="fnode reveal" style="--i:0"><span class="fn">1</span><div><h4>Repérer les ressources partagées</h4><p>Quels mutex et sémaphores existent ? Quels threads en prennent <b>plusieurs à la fois</b> ?</p></div></div>
+    <div class="fnode reveal" style="--i:1"><span class="fn">2</span><div><h4>Vérifier les 4 conditions de Coffman</h4><p>Toutes réunies ? Alors un interblocage est possible.</p><div class="chips"><a class="chip" href="#coffman">Exclusion mutuelle</a><a class="chip" href="#coffman">Possession et attente</a><a class="chip" href="#coffman">Pas de préemption</a><a class="chip" href="#coffman">Attente circulaire</a></div></div></div>
+    <div class="fnode reveal" style="--i:2"><span class="fn">3</span><div><h4>Dessiner le graphe d'allocation</h4><p>Qui détient quoi, qui demande quoi. Un cycle (ressources uniques) = interblocage.</p><div class="chips"><a class="chip y" href="#detection">Labo détection</a></div></div></div>
+    <div class="fnode reveal" style="--i:3"><span class="fn">4</span><div><h4>Casser au moins une condition</h4><div class="chips"><a class="chip ok" href="#ordre">Ordre global → attente circulaire</a><a class="chip ok" href="#trylock">trylock + libération → possession et attente</a><a class="chip ok" href="#timedlock">timedlock → plus d'attente infinie</a></div></div></div>
+    <div class="fnode reveal" style="--i:4"><span class="fn">5</span><div><h4>Tester et diagnostiquer</h4><p>Les interblocages sont non déterministes : tests répétés, Helgrind, gdb.</p></div></div>
+    <div class="fnode reveal" style="--i:5"><span class="fn">6</span><div><h4>Analyser tout le programme</h4><p>Pas fonction par fonction : pense aux chaînes d'appels (interblocage indirect).</p></div></div>
+  </div>
+
+  <h3 class="h3">Comparer les trois façons de verrouiller</h3>
+  <div class="tw wide reveal"><table>
+    <thead><tr><th>Critère</th><th>mutex_lock</th><th>mutex_trylock</th><th>mutex_timedlock</th></tr></thead>
+    <tbody>
+      <tr><th>Si le mutex est pris</th><td>Attend sans limite</td><td>Retourne tout de suite</td><td>Attend jusqu'à l'échéance</td></tr>
+      <tr><th>Codes de retour</th><td><code>0</code></td><td><code>0</code> / <code>EBUSY</code></td><td><code>0</code> / <code>ETIMEDOUT</code></td></tr>
+      <tr><th>Attente infinie possible</th><td class="no">Oui</td><td class="y">Non</td><td class="y">Non</td></tr>
+      <tr><th>Empêche l'interblocage ?</th><td>Seulement avec un ordre global</td><td>Oui, si on <b>libère</b> ce qu'on détient en cas d'échec</td><td>Non à lui seul (il permet de réagir)</td></tr>
+      <tr><th>Risques</th><td>Interblocage si l'ordre n'est pas respecté</td><td>Famine, attente active, livelock</td><td>Horloge <code>CLOCK_REALTIME</code> modifiable</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="h3">Quelle technique casse quelle condition ?</h3>
+  <div class="grid g3">
+    <div class="card hover c-green reveal"><span class="num-badge">5.1</span><span class="kicker">Ordre global</span><p>Casse l'<b>attente circulaire</b>. Simple, efficace, recommandé. Demande de la discipline.</p></div>
+    <div class="card hover c-blue reveal"><span class="num-badge">5.2</span><span class="kicker">trylock + libération</span><p>Casse la <b>possession et attente</b>. Attention à la famine et aux attentes actives.</p></div>
+    <div class="card hover c-orange reveal"><span class="num-badge">5.3</span><span class="kicker">timedlock</span><p>Supprime l'<b>attente infinie</b> et permet d'abandonner volontairement (une forme de préemption). Ne suffit pas seul.</p></div>
+  </div>
+
+  <h3 class="h3">Tester les exemples en vrai</h3>
+<pre class="code reveal" data-title="terminal · exemples_C/chapitre4">
+cd exemples_C/chapitre4 && make
+./07_interblocage_mutex        # se fige : interblocage détecté après 3 s
+./08_interblocage_semaphores   # même chose avec sem_wait
+./09_interblocage_indirect     # cycle caché dans fonction_A..D
+./10_ordre_acquisition         # correction 5.1 : se termine
+./11_trylock                   # stratégie 5.2 : EBUSY puis réessai
+./12_timedlock                 # 5.3 : ETIMEDOUT puis succès
+</pre>
+</section>
+
+<!-- ============================ 11. RÉVISION ============================ -->
+<section class="sec" id="revision">
+  <div class="sec-head">
+    <span class="sec-num">Révision</span>
+    <h2>Cartes de révision</h2>
+    <p class="lead">Lis la question, réponds dans ta tête, puis retourne la carte.</p>
+  </div>
+  <div id="fc"></div>
+</section>
+
+<!-- ============================ 12. QUIZ ============================ -->
+<section class="sec" id="quiz">
+  <div class="sec-head">
+    <span class="sec-num">Évaluation</span>
+    <h2>Quiz du chapitre 4</h2>
+    <p class="lead">12 questions corrigées et expliquées. Ton meilleur score est enregistré sur cet appareil.</p>
+  </div>
+  <div id="quizbox"></div>
+
+  <nav class="nextprev">
+    <a class="np" href="chapitre3.html"><small>← Chapitre précédent</small><b>03 · Synchronisation</b></a>
+    <a class="np r" href="index.html"><small>Retour</small><b>Accueil →</b></a>
+  </nav>
+  <footer class="foot"><span>Chapitre 4 — Interblocage : détection et prévention</span><span>Les blocs <span class="tag plus">complément</span> vont un peu au-delà du support.</span></footer>
+</section>
+
+</div></main>
+
+<aside class="rail" aria-label="Dans cette section">
+  <div class="rail-box"><div class="rail-t">Dans cette section</div><div id="rail-sec" style="font:700 14px var(--display);margin-bottom:10px"></div><ul class="rail-toc" id="rail-toc"></ul></div>
+  <div class="rail-box"><div class="rail-t">Progression</div><div class="rail-card"><div class="big"><span data-seen>0</span><small> / <span data-total>12</span> sections</small></div><div class="bar"><i></i></div><div class="small">Meilleur quiz : <b data-best="ch4" data-of="12">—</b></div></div></div>
+  <div class="rail-box"><div class="rail-links"><a href="#revision">Cartes de révision <span>→</span></a><a href="#quiz">Quiz <span>→</span></a></div></div>
+</aside>
+</div>
+
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+const {Demo, DLGraph, Quiz, Flashcards} = PTR;
+
+/* ---------- Figure 1 ---------- */
+DLGraph(document.getElementById('g-fig1'), {r:['R1','R2']});
+Demo('d-fig1', [
+  {v:{o1:'libre',o2:'libre',s1:'',s2:''},c:{r1:'',r2:'',t1:'',t2:''},txt:"Deux threads <b>T1</b> et <b>T2</b>, deux ressources <b>R1</b> et <b>R2</b>."},
+  {v:{o1:'possédée par T1',s1:'actif'},c:{r1:'held',t1:'run'},show:{h11:1},txt:"<b>T1 possède R1.</b>"},
+  {v:{o2:'possédée par T2',s2:'actif'},c:{r2:'held',t2:'run'},show:{h22:1},txt:"<b>T2 possède R2.</b>"},
+  {v:{s1:'bloqué'},c:{t1:'blocked'},show:{w12:1},txt:"<b>T1 attend R2</b>… or R2 est possédée par T2."},
+  {v:{s2:'bloqué'},c:{t2:'blocked'},show:{w21:1},txt:"<b>T2 attend R1</b>… or R1 est possédée par T1."},
+  {c:{r1:'dead',r2:'dead'},show:{cyc:1},txt:"Chacun attend une action que seul l'autre peut faire, et l'autre est lui-même bloqué. <b>Aucun des deux ne peut poursuivre son exécution.</b>"}
+]);
+
+/* ---------- Simulateur de Coffman ---------- */
+(function(){
+  const box = document.getElementById('coff'); if (!box) return;
+  const N = ['Exclusion mutuelle','Possession et attente','Absence de préemption','Attente circulaire'];
+  const HOW = [
+    "rendre la ressource <b>partageable</b> (lecture seule, copie locale, opérations atomiques). Rarement possible : c'est justement le rôle d'un mutex.",
+    "ne jamais attendre en gardant une ressource : <b>tout relâcher</b> si la deuxième est occupée → <a href='#trylock'><code>pthread_mutex_trylock()</code></a> (5.2).",
+    "faire renoncer le thread de lui-même au bout d'un délai, et lui faire <b>libérer ce qu'il détient</b> → <a href='#timedlock'><code>pthread_mutex_timedlock()</code></a> (5.3).",
+    "imposer un <b>ordre global</b> d'acquisition <code>M1 &lt; M2 &lt; M3</code> → <a href='#ordre'>section 5.1</a>. La méthode la plus simple et la plus utilisée."
+  ];
+  const ins = [...box.querySelectorAll('input')], links = [...box.querySelectorAll('.lnk')];
+  const v = document.getElementById('coff-v'), big = v.querySelector('.cv-big'), txt = v.querySelector('.cv-txt');
+  function upd(){
+    const off = ins.map((x,k)=>x.checked?-1:k).filter(k=>k>=0);
+    links.forEach((l,k)=>l.classList.toggle('broken', !ins[k].checked));
+    if (!off.length){
+      v.dataset.state = 'danger';
+      big.textContent = 'Interblocage POSSIBLE';
+      txt.innerHTML = "Les <b>4 conditions sont réunies</b> : avec un ordonnancement défavorable, les threads peuvent se bloquer mutuellement. Coupe un interrupteur pour voir comment l'empêcher.";
+    } else {
+      v.dataset.state = 'safe';
+      big.textContent = 'Interblocage IMPOSSIBLE';
+      txt.innerHTML = (off.length === 1 ? "La condition « <b>" + N[off[0]] + "</b> » ne peut plus être satisfaite : la chaîne est rompue." : "Plusieurs conditions sont cassées, alors qu'une seule suffisait.") +
+        '<ul>' + off.map(k => '<li><b>' + N[k] + '</b> : ' + HOW[k] + '</li>').join('') + '</ul>';
+    }
+  }
+  ins.forEach(x => x.addEventListener('change', upd));
+  upd();
+})();
+
+/* ---------- Attente circulaire à 3 ---------- */
+Demo('d-circ3', [
+  {v:{s1:'',s2:'',s3:''},c:{m1:'',m2:'',m3:'',t1:'',t2:'',t3:''},txt:"Trois threads, trois mutex."},
+  {v:{s1:'détient M1',s2:'détient M2',s3:'détient M3'},c:{m1:'held',m2:'held',m3:'held',t1:'run',t2:'run',t3:'run'},show:{h1:1,h2:1,h3:1},txt:"Chaque thread a déjà verrouillé <b>un</b> mutex : T1 → M1, T2 → M2, T3 → M3."},
+  {v:{s1:'attend M2'},c:{t1:'blocked'},show:{w1:1},txt:"<b>T1 attend un mutex détenu par T2</b> (M2)."},
+  {v:{s2:'attend M3'},c:{t2:'blocked'},show:{w2:1},txt:"<b>T2 attend un mutex détenu par T3</b> (M3)."},
+  {v:{s3:'attend M1'},c:{t3:'blocked',m1:'dead',m2:'dead',m3:'dead'},show:{w3:1,cyc:1},txt:"<b>T3 attend un mutex détenu par T1</b> (M1) : la chaîne se referme. C'est l'<b>attente circulaire</b> ; avec les trois autres conditions, c'est l'interblocage."}
+]);
+
+/* ---------- Exemple 1 ---------- */
+DLGraph(document.getElementById('g-ex1'), {r:['M1','M2']});
+const b0 = {v:{o1:'libre',o2:'libre',s1:'',s2:'',main:'main() : pthread_create(T1), pthread_create(T2)'},c:{r1:'',r2:'',t1:'',t2:'',mn:''},hl:['m1','m2'],out:['$./exemple1']};
+Demo('d-ex1', null, {scenarios:[
+  {steps:[
+    Object.assign({txt:"Le <code>main</code> crée les deux threads. Dès lors, c'est l'ordonnanceur qui décide qui s'exécute et quand : <b>l'ordre est non déterministe</b>."}, b0),
+    {v:{o1:'détenu par T1',s1:'actif',main:'main() : bloqué dans pthread_join(T1)'},c:{r1:'held',t1:'run'},show:{h11:1},hl:['a1','a2','m3','r1'],out:['T1 : verrouillage de M1'],txt:"<b>Étape 1</b> : T1 verrouille M1 et l'affiche. Le <code>main</code> attend déjà la fin de T1 dans <code>pthread_join</code>."},
+    {v:{o2:'détenu par T2',s1:'sleep(1)',s2:'actif'},c:{r2:'held',t1:'sleep',t2:'run'},show:{h22:1},hl:['a3','b1','b2','r2'],out:['T2 : verrouillage de M2'],txt:"<b>Étape 2</b> : pendant que T1 dort (<code>sleep(1)</code>), T2 s'exécute et verrouille M2."},
+    {v:{s1:'bloqué',s2:'sleep(1)'},c:{t1:'blocked',t2:'sleep'},show:{w12:1},hl:['a4','a5','b3','r3'],out:['T1 : attente de M2'],txt:"<b>Étape 3</b> : T1 se réveille et demande M2, détenu par T2 → <b>T1 se bloque</b>… en gardant M1."},
+    {v:{s2:'bloqué'},c:{t2:'blocked'},show:{w21:1},hl:['b4','b5','r4'],out:['T2 : attente de M1'],txt:"<b>Étape 4</b> : T2 se réveille et demande M1, détenu par T1 → <b>T2 se bloque</b>… en gardant M2."},
+    {v:{main:'main() : bloqué pour toujours dans pthread_join(T1)'},c:{r1:'dead',r2:'dead',mn:'bad'},show:{cyc:1},hl:['r5'],cursor:true,txt:"<b>Étape 5</b> : les deux threads sont bloqués, et le <code>main</code> aussi (il attend T1, qui ne finira jamais). <b>Le programme ne se termine pas</b> : le terminal reste figé."}
+  ]},
+  {steps:[
+    Object.assign({txt:"Même programme, autre ordonnancement : cette fois, <b>T2 démarre en retard</b> (machine chargée, cœurs occupés…)."}, b0),
+    {v:{o1:'détenu par T1',s1:'actif',main:'main() : bloqué dans pthread_join(T1)'},c:{r1:'held',t1:'run'},show:{h11:1},hl:['a1','a2'],out:['T1 : verrouillage de M1'],txt:"T1 verrouille M1."},
+    {v:{s1:'sleep(1)'},c:{t1:'sleep'},hl:['a3'],txt:"T1 dort une seconde… et T2 n'a toujours pas eu le processeur."},
+    {v:{o2:'détenu par T1',s1:'actif'},c:{r2:'held',t1:'run'},show:{h21:1},hl:['a4','a5','a6'],out:['T1 : attente de M2','T1 : utilisation de M1 et M2'],txt:"T1 demande M2 : il est <b>libre</b> → T1 l'obtient aussitôt et utilise les deux ressources."},
+    {v:{o1:'libre',o2:'libre',s1:'terminé',main:'main() : pthread_join(T2)…'},c:{r1:'',r2:'',t1:'done'},show:{h11:0,h21:0},hl:['a7','a8'],txt:"T1 libère M2 puis M1 et se termine. Le <code>main</code> passe au <code>pthread_join(T2)</code>."},
+    {v:{o1:'détenu par T2',o2:'détenu par T2',s2:'actif'},c:{r1:'held',r2:'held',t2:'run'},show:{h22:1,h12:1},hl:['b1','b2','b3','b4','b5','b6'],out:['T2 : verrouillage de M2','T2 : attente de M1','T2 : utilisation de M1 et M2'],txt:"T2 démarre enfin : il verrouille M2, dort, puis obtient M1, qui est libre."},
+    {v:{o1:'libre',o2:'libre',s2:'terminé',main:'main() : terminé'},c:{r1:'',r2:'',t2:'done',mn:'ok'},show:{h22:0,h12:0,ok:1},hl:['b7','b8'],out:['+[programme terminé normalement]'],txt:"Tout se termine. <b>Même code, résultat différent</b> : l'interblocage n'est que <i>possible</i>. C'est pour ça qu'il échappe si souvent aux tests : il peut n'apparaître qu'une fois sur mille."}
+  ]}
+]});
+
+/* ---------- Exemple 2 : sémaphores ---------- */
+DLGraph(document.getElementById('g-ex2'), {r:['S1','S2']});
+Demo('d-ex2', [
+  {v:{o1:'valeur = 1',o2:'valeur = 1',s1:'',s2:''},c:{r1:'',r2:'',t1:'',t2:''},hl:['i1','i2'],out:['$./exemple2'],txt:"<code>sem_init(&amp;S1, 0, 1)</code> et <code>sem_init(&amp;S2, 0, 1)</code> : chaque sémaphore représente <b>une ressource en un seul exemplaire</b>."},
+  {v:{o1:'valeur = 0 · T1',s1:'actif'},c:{r1:'held',t1:'run'},show:{h11:1},hl:['a1','a2'],out:['T1 : acquisition de S1'],txt:"T1 : <code>sem_wait(&amp;S1)</code> → la valeur passe de 1 à 0, T1 continue."},
+  {v:{o2:'valeur = 0 · T2',s1:'sleep(1)',s2:'actif'},c:{r2:'held',t1:'sleep',t2:'run'},show:{h22:1},hl:['a3','b1','b2'],out:['T2 : acquisition de S2'],txt:"T2 : <code>sem_wait(&amp;S2)</code> → 1 → 0, T2 continue."},
+  {v:{s1:'bloqué',s2:'sleep(1)'},c:{t1:'blocked',t2:'sleep'},show:{w12:1},hl:['a4','a5'],out:['T1 : attente de S2'],txt:"T1 : <code>sem_wait(&amp;S2)</code> → valeur 0 → <b>T1 se bloque</b>, sans avoir rendu S1."},
+  {v:{s2:'bloqué'},c:{t2:'blocked'},show:{w21:1},hl:['b4','b5'],out:['T2 : attente de S1'],txt:"T2 : <code>sem_wait(&amp;S1)</code> → valeur 0 → <b>T2 se bloque</b>, sans avoir rendu S2."},
+  {c:{r1:'dead',r2:'dead'},show:{cyc:1},cursor:true,txt:"Exactement le même cycle qu'avec les mutex : les deux <code>sem_wait()</code> restent bloqués pour toujours."}
+]);
+
+/* ---------- Interblocage indirect ---------- */
+Demo('d-ind', [
+  {v:{m1o:'libre',m2o:'libre',fAl:'lock(&M1)',fBl:'lock(&M2)',fCl:'lock(&M2)',fDl:'lock(&M1)'},c:{m1:'free',m2:'free',fA:'',fB:'',fC:'',fD:''},txt:"Deux threads appellent des fonctions qui, <b>lues séparément</b>, semblent parfaitement correctes."},
+  {show:{fA:1},v:{m1o:'→ X',fAl:'lock(&M1) ✓'},c:{m1:'taken',fA:'ok'},hl:['A2'],txt:"Le thread X appelle <code>fonction_A()</code>, qui <b>verrouille M1</b>."},
+  {show:{fC:1},v:{m2o:'→ Y',fCl:'lock(&M2) ✓'},c:{m2:'taken',fC:'ok'},hl:['C2'],txt:"Le thread Y appelle <code>fonction_C()</code>, qui <b>verrouille M2</b>."},
+  {show:{fB:1},v:{fBl:'lock(&M2) ⏳'},c:{fB:'wait'},hl:['A3','B2'],txt:"<code>fonction_A()</code> appelle <code>fonction_B()</code>, qui demande <b>M2</b>… tenu par Y → X se bloque, avec M1 toujours verrouillé plus bas dans sa pile."},
+  {show:{fD:1},v:{fDl:'lock(&M1) ⏳'},c:{fD:'wait'},hl:['C3','D2'],txt:"<code>fonction_C()</code> appelle <code>fonction_D()</code>, qui demande <b>M1</b>… tenu par X → Y se bloque."},
+  {show:{cyc:1},c:{m1:'bad',m2:'bad'},txt:"X tient M1 et attend M2 ; Y tient M2 et attend M1. Aucune fonction n'est fautive seule : c'est <b>leur combinaison</b> qui crée la dépendance circulaire."}
+]);
+
+/* ---------- Labo graphe d'allocation ---------- */
+(function(){
+  const SC = [
+    {name:'Exemple du cours', note:"T1 détient M1 et demande M2 ; T2 détient M2 et demande M1 (section 4.3).",
+     nodes:{T1:[320,56,'t'],M1:[140,175,'r'],M2:[500,175,'r'],T2:[320,294,'t']},
+     edges:[['M1','T1'],['T1','M2'],['M2','T2'],['T2','M1']]},
+    {name:'3 threads', note:"T1 attend un mutex de T2, qui attend un mutex de T3, qui attend un mutex de T1 (section 2.4).",
+     nodes:{T1:[320,44,'t'],M2:[437,110,'r'],T2:[437,242,'t'],M3:[320,306,'r'],T3:[203,242,'t'],M1:[203,110,'r']},
+     edges:[['M1','T1'],['T1','M2'],['M2','T2'],['T2','M3'],['M3','T3'],['T3','M1']]},
+    {name:'Ordre respecté', note:"T1 a pris M1 puis M2 ; T2 attend M1 sans rien détenir (correction 5.1).",
+     nodes:{M1:[320,66,'r'],T1:[150,180,'t'],T2:[490,180,'t'],M2:[320,290,'r']},
+     edges:[['M1','T1'],['M2','T1'],['T2','M1']]},
+    {name:'Chaîne ouverte', note:"T1 attend M2 (détenu par T2), T2 attend M3… qui est libre. T2 va donc finir, puis T1.",
+     nodes:{M1:[80,100,'r'],T1:[200,240,'t'],M2:[320,100,'r'],T2:[440,240,'t'],M3:[560,100,'r']},
+     edges:[['M1','T1'],['T1','M2'],['M2','T2'],['T2','M3']]}
+  ];
+  const svg = document.getElementById('rag-svg'), tabs = document.getElementById('rag-tabs'), log = document.getElementById('rag-log');
+  const tbody = document.getElementById('rag-table'), note = document.getElementById('rag-note');
+  const runBtn = document.getElementById('rag-run'), resetBtn = document.getElementById('rag-reset');
+  const predBtns = [...document.querySelectorAll('#rag .predict button')];
+  let cur = 0, timer = null, pred = null;
+  const sc = () => SC[cur];
+  const isT = n => sc().nodes[n][2] === 't';
+  const mk = (id,c) => '<marker id="'+id+'" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--'+c+')"/></marker>';
+  function draw(){
+    const s = sc();
+    let h = '<defs>'+mk('rk','ok')+mk('rq','warn')+mk('rc','bad')+mk('rw','link')+'</defs>';
+    s.edges.forEach(([u,v]) => {
+      const [x1,y1] = s.nodes[u], [x2,y2] = s.nodes[v];
+      const dx = x2-x1, dy = y2-y1, L = Math.hypot(dx,dy), ux = dx/L, uy = dy/L;
+      const held = !isT(u);
+      h += '<g class="ge '+(held?'held':'req')+'" data-e="'+u+'-'+v+'"><line x1="'+(x1+ux*32).toFixed(1)+'" y1="'+(y1+uy*32).toFixed(1)+'" x2="'+(x2-ux*38).toFixed(1)+'" y2="'+(y2-uy*38).toFixed(1)+'" marker-end="url(#'+(held?'rk':'rq')+')"/></g>';
+    });
+    Object.entries(s.nodes).forEach(([n,[x,y,t]]) => {
+      if (t === 't') h += '<g class="gn" data-n="'+n+'"><circle class="halo" cx="'+x+'" cy="'+y+'" r="37"/><circle class="body" cx="'+x+'" cy="'+y+'" r="27" style="fill:var(--t'+n.slice(1)+')"/><text x="'+x+'" y="'+(y+5)+'">'+n+'</text></g>';
+      else h += '<g class="gn" data-n="'+n+'"><rect class="halo" x="'+(x-36)+'" y="'+(y-36)+'" width="72" height="72" rx="16"/><rect class="body" x="'+(x-26)+'" y="'+(y-26)+'" width="52" height="52" rx="9" style="fill:var(--yellow)"/><text x="'+x+'" y="'+(y+5)+'" style="font-family:var(--mono)">'+n+'</text></g>';
+    });
+    svg.innerHTML = h;
+    note.innerHTML = s.note;
+    tbody.innerHTML = Object.keys(s.nodes).filter(isT).map(t => {
+      const held = s.edges.filter(e => e[1] === t).map(e => e[0]);
+      const req = s.edges.filter(e => e[0] === t).map(e => e[1]);
+      return '<tr><th>'+t+'</th><td>'+(held.join(', ')||'—')+'</td><td>'+(req.join(', ')||'—')+'</td></tr>';
+    }).join('');
+    log.innerHTML = '<li class="ph">Le journal de l\'algorithme s\'affichera ici.</li>';
+  }
+  function buildTabs(){
+    tabs.innerHTML = SC.map((s,k) => '<button type="button" class="'+(k===cur?'on':'')+'">'+s.name+'</button>').join('');
+    [...tabs.children].forEach((b,k) => b.addEventListener('click', () => { if (timer) return; cur = k; setPred(null); buildTabs(); draw(); }));
+  }
+  function setPred(p){ pred = p; predBtns.forEach(b => b.classList.toggle('sel', p !== null && +b.dataset.p === p)); }
+  predBtns.forEach(b => b.addEventListener('click', () => { if (!timer) setPred(+b.dataset.p); }));
+  function dfs(){
+    const s = sc(), adj = {}; Object.keys(s.nodes).forEach(n => adj[n] = []);
+    s.edges.forEach(([u,v]) => adj[u].push(v));
+    const color = {}, ev = [], stack = []; let cycle = null;
+    function go(u){
+      color[u] = 1; stack.push(u); ev.push({t:'visit',u});
+      for (const v of adj[u]){
+        if (cycle) return;
+        ev.push({t:'edge',u,v});
+        if (color[v] === 1){ cycle = stack.slice(stack.indexOf(v)); ev.push({t:'cycle',v,cycle:cycle.slice()}); return; }
+        if (!color[v]) go(v); else ev.push({t:'seen',v});
+        if (cycle) return;
+      }
+      color[u] = 2; stack.pop(); ev.push({t:'done',u,leaf:!adj[u].length});
+    }
+    Object.keys(s.nodes).filter(isT).forEach(n => { if (!color[n] && !cycle) go(n); });
+    if (!cycle) ev.push({t:'nocycle'});
+    return {ev, cycle};
+  }
+  const node = n => svg.querySelector('[data-n="'+n+'"]');
+  const edge = (u,v) => svg.querySelector('[data-e="'+u+'-'+v+'"]');
+  function setEdge(g, cls, m){ g.classList.add(cls); g.querySelector('line').setAttribute('marker-end','url(#'+m+')'); }
+  function say(html, cls){ const li = document.createElement('li'); if (cls) li.className = cls; li.innerHTML = html; log.appendChild(li); log.scrollTop = log.scrollHeight; }
+  function apply(e){
+    if (e.t === 'visit'){
+      svg.querySelectorAll('.gn.cur').forEach(x => x.classList.remove('cur'));
+      node(e.u).classList.add('cur','path');
+      say(isT(e.u) ? '› On part de '+e.u+' et on suit ses flèches.' : '› On arrive sur la ressource '+e.u+'.');
+    } else if (e.t === 'edge'){
+      setEdge(edge(e.u,e.v), 'walk', 'rw');
+      say(isT(e.u) ? '  '+e.u+' demande '+e.v+' → on suit la flèche.' : '  '+e.u+' est détenue par '+e.v+' → on suit la flèche.');
+    } else if (e.t === 'cycle'){
+      const c = e.cycle;
+      c.forEach((n,k) => { node(n).classList.add('cyc'); const g = edge(n, c[(k+1)%c.length]); if (g) setEdge(g,'cyc','rc'); });
+      say('✗ '+e.v+' est déjà sur le chemin en cours ! Cycle : '+c.concat(c[0]).join(' → ')+' ⇒ INTERBLOCAGE.', 'bad');
+    } else if (e.t === 'seen'){
+      say('  '+e.v+' a déjà été entièrement exploré : pas de cycle par là.');
+    } else if (e.t === 'done'){
+      const g = node(e.u); g.classList.remove('cur','path'); g.classList.add('done');
+      say(e.leaf && !isT(e.u) ? '  '+e.u+' n\'est détenue par personne : elle est libre → impasse.' : e.leaf ? '  '+e.u+' n\'attend rien : il peut avancer.' : '  Plus rien à suivre depuis '+e.u+', on revient en arrière.');
+    } else if (e.t === 'nocycle'){
+      say('✓ Toutes les flèches ont été suivies sans retomber sur le chemin en cours ⇒ pas d\'interblocage.', 'ok');
+    }
+  }
+  function unlock(){ timer = null; runBtn.disabled = false; tabs.style.pointerEvents = ''; tabs.style.opacity = ''; }
+  function run(){
+    if (timer) return;
+    draw(); log.innerHTML = '';
+    const {ev, cycle} = dfs();
+    let k = 0;
+    runBtn.disabled = true; tabs.style.pointerEvents = 'none'; tabs.style.opacity = '.55';
+    const step = () => {
+      if (k >= ev.length){
+        unlock();
+        if (pred !== null){ const good = (pred === 1) === !!cycle; say(good ? '★ Bonne prédiction !' : '? Ta prédiction était différente : relis le chemin suivi ci-dessus.', good ? 'ok' : ''); }
+        return;
+      }
+      apply(ev[k++]);
+      timer = setTimeout(step, 1050);
+    };
+    step();
+  }
+  runBtn.addEventListener('click', run);
+  resetBtn.addEventListener('click', () => { clearTimeout(timer); unlock(); setPred(null); draw(); });
+  buildTabs(); draw();
+})();
+
+/* ---------- Validateur de séquence ---------- */
+(function(){
+  const box = document.getElementById('seq'); if (!box) return;
+  const view = box.querySelector('.seq-view'), msg = box.querySelector('.seq-msg'), btns = [...box.querySelectorAll('.mbtn')];
+  const RULE = 'Règle : on verrouille toujours en <b>montant</b> dans l\'ordre M1 &lt; M2 &lt; M3.';
+  let seq = [], broken = false;
+  function render(text, cls){
+    view.innerHTML = seq.length ? seq.map((m,k) => (k ? '<span class="ar">→</span>' : '') + '<span class="s'+(m.bad?' badm':'')+'">M'+m.n+'</span>').join('') : '<span class="ph">Clique sur M1, M2 ou M3 pour construire la séquence…</span>';
+    msg.className = 'seq-msg' + (cls ? ' ' + cls : ''); msg.innerHTML = text;
+    btns.forEach(b => { b.disabled = broken || seq.some(m => m.n === +b.dataset.m); });
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    const n = +b.dataset.m, last = seq.length ? seq[seq.length-1].n : 0;
+    if (n > last){
+      seq.push({n});
+      const skip = last && n - last > 1 ? ' On a sauté M' + (last+1) + ' : c\'est permis.' : '';
+      render(seq.length === 1 ? '✓ M'+n+' : premier verrou. Continue.' : '✓ M'+last+' → M'+n+' respecte l\'ordre.'+skip, 'ok');
+    } else {
+      seq.push({n, bad:true}); broken = true;
+      render('✗ <b>M'+last+' → M'+n+' est interdit.</b> Un autre thread qui prendrait M'+n+' puis M'+last+' (dans le bon ordre) pourrait former un <b>cycle</b> avec celui-ci : ce thread détient M'+last+' et attend M'+n+', l\'autre détient M'+n+' et attend M'+last+'.', 'bad');
+    }
+  }));
+  box.querySelector('[data-r]').addEventListener('click', () => { seq = []; broken = false; render(RULE); });
+  render(RULE);
+})();
+
+/* ---------- 5.1 Ordre global ---------- */
+DLGraph(document.getElementById('g-ordre'), {r:['M1','M2'], okText:'AUCUN CYCLE POSSIBLE'});
+Demo('d-ordre', [
+  {v:{o1:'libre',o2:'libre',s1:'',s2:''},c:{r1:'',r2:'',t1:'',t2:''},out:['$./exemple1_corrige'],txt:"Correction : les deux threads respectent le <b>même ordre</b> M1 → M2."},
+  {v:{o1:'détenu par T1',s1:'actif'},c:{r1:'held',t1:'run'},show:{h11:1},hl:['a1'],out:['T1 : verrouillage de M1'],txt:"T1 verrouille M1."},
+  {v:{s1:'sleep(1)',s2:'attend M1'},c:{t1:'sleep',t2:'blocked'},show:{w21:1},hl:['a2','b1'],txt:"T2 demande <b>M1</b> (et non plus M2 !) → déjà pris → T2 attend… <b>sans rien détenir</b>. Il ne gêne donc personne."},
+  {v:{o2:'détenu par T1',s1:'actif'},c:{r2:'held',t1:'run'},show:{h21:1},hl:['a3','a4'],out:['T1 : verrouillage de M2','T1 : utilisation des ressources'],txt:"T1 se réveille et demande M2 : il est <b>libre</b>, puisque T2 est resté bloqué devant M1. T1 travaille avec les deux."},
+  {v:{o1:'détenu par T2',o2:'libre',s1:'terminé',s2:'actif'},c:{r2:'',t1:'done',t2:'run'},show:{h11:0,h21:0,w21:0,h12:1},hl:['a5','a6','b1'],out:['T2 : verrouillage de M1'],txt:"T1 libère M2 puis M1 et se termine → T2 obtient enfin M1."},
+  {v:{o2:'détenu par T2'},c:{r2:'held'},show:{h22:1},hl:['b2','b3','b4'],out:['T2 : verrouillage de M2','T2 : utilisation des ressources'],txt:"T2 obtient M2 (libre) et travaille."},
+  {v:{o1:'libre',o2:'libre',s2:'terminé'},c:{r1:'',r2:'',t2:'done'},show:{h12:0,h22:0,ok:1},hl:['b5','b6'],out:['+[programme terminé normalement]'],txt:"<b>L'attente circulaire ne peut plus se produire</b> : celui qui obtient M1 en premier est sûr d'obtenir M2 ensuite."}
+]);
+
+/* ---------- 5.2 trylock ---------- */
+DLGraph(document.getElementById('g-try'), {r:['M1','M2'], okText:'PAS D\'INTERBLOCAGE'});
+Demo('d-try', [
+  {v:{o1:'libre',o2:'détenu par T2',s1:'',s2:'actif'},c:{r1:'',r2:'held',t1:'',t2:'run'},show:{h22:1},hl:['x1'],out:['$./trylock'],txt:"Départ : <b>T2 détient déjà M2</b> et va bientôt demander M1 (ordre inverse). T1 lance <code>traitement()</code>."},
+  {v:{o1:'détenu par T1',s1:'actif'},c:{r1:'held',t1:'run'},show:{h11:1},hl:['a'],txt:"T1 : <code>pthread_mutex_lock(&amp;M1)</code> → libre → acquis."},
+  {v:{s2:'bloqué'},c:{t2:'blocked'},show:{w21:1},hl:['x2'],txt:"T2 : <code>pthread_mutex_lock(&amp;M1)</code> → tenu par T1 → T2 se bloque. Si T1 faisait maintenant un <code>lock(&amp;M2)</code> bloquant, ce serait l'interblocage de l'exemple 1 !"},
+  {v:{s1:'EBUSY'},hl:['b'],out:['#trylock(&M2) -> EBUSY (retour immédiat)'],txt:"T1 : <code>pthread_mutex_trylock(&amp;M2)</code> → M2 est occupé → la fonction <b>retourne EBUSY tout de suite</b>. T1 n'est <b>pas</b> bloqué."},
+  {v:{o1:'détenu par T2',s1:'sleep(1)',s2:'actif'},c:{t1:'sleep',t2:'run'},show:{h11:0,w21:0,h12:1},hl:['f','g'],out:['#T1 libère M1 et patiente'],txt:"T1 applique la stratégie : <b>il libère M1</b> (« M2 indisponible : libération de M1 ») puis fait <code>sleep(1)</code>. T2 se réveille et obtient M1."},
+  {v:{o1:'libre',o2:'libre',s2:'terminé'},c:{r1:'',r2:'',t2:'done'},show:{h12:0,h22:0},hl:['x3','x4'],txt:"T2 a ses deux mutex, fait son travail et libère tout."},
+  {v:{o1:'détenu par T1',o2:'détenu par T1',s1:'actif'},c:{r1:'held',r2:'held',t1:'run'},show:{h11:1,h21:1},hl:['a','b','c'],out:['Traitement en cours'],txt:"Nouveau tour de boucle : T1 verrouille M1, puis <code>trylock(&amp;M2)</code> retourne <b>0</b> → les deux mutex sont acquis."},
+  {v:{o1:'libre',o2:'libre',s1:'terminé'},c:{r1:'',r2:'',t1:'done'},show:{h11:0,h21:0,ok:1},hl:['d','d2','e'],out:['+[programme terminé normalement]'],txt:"T1 libère tout et sort de la boucle (<code>break</code>). Comme T1 ne garde jamais M1 en attendant M2, la condition « <b>possession et attente</b> » est cassée."}
+]);
+
+/* ---------- 5.3 timedlock ---------- */
+const t0 = {pos:{T1:[16,50],T2:[50,50]},st:{T1:'idle',T2:'run'},v:{own:'T2',tmv:'—'},c:{mxb:'taken',cs:'ok',tm:'off'},out:['$./timedlock'],txt:"T2 détient le mutex et travaille. T1 veut ce mutex, mais <b>refuse d'attendre plus de 2 secondes</b>."};
+const t1 = {v:{tmv:'2,0 s'},c:{tm:'full'},hl:['l1','l2'],txt:"T1 calcule l'échéance <b>absolue</b> : l'heure actuelle (<code>clock_gettime(CLOCK_REALTIME)</code>) + 2 s. C'est une <b>date limite</b>, pas une durée."};
+Demo('d-timed', null, {scenarios:[
+  {steps:[t0, t1,
+    {st:{T1:'wait'},v:{tmv:'1,0 s'},c:{tm:'half'},hl:['l3'],txt:"T1 appelle <code>pthread_mutex_timedlock()</code> : le mutex est pris → T1 attend, et le compte à rebours tourne."},
+    {pos:{T1:[50,50],T2:[84,50]},st:{T1:'run',T2:'done'},v:{own:'T1'},c:{tm:'ok'},hl:['l4','l5'],out:['Mutex acquis avec succes'],txt:"Au bout d'1 s, T2 libère le mutex → T1 l'obtient <b>avant l'échéance</b> : <code>ret == 0</code>."},
+    {pos:{T1:[16,50]},st:{T1:'done'},v:{own:'—'},c:{mxb:'free',cs:''},hl:['l6'],txt:"T1 exécute sa section critique, libère le mutex et continue. Ici, <code>timedlock</code> s'est comporté comme un simple <code>lock</code>."}
+  ]},
+  {steps:[t0, t1,
+    {st:{T1:'wait'},v:{tmv:'1,0 s'},c:{tm:'half'},hl:['l3'],txt:"T1 attend dans <code>timedlock()</code>… mais cette fois, T2 garde le mutex longtemps."},
+    {st:{T1:'paused'},lab:{T1:'ETIMEDOUT'},v:{tmv:'0,0 s'},c:{tm:'empty'},hl:['l7','l8'],out:['Delai depasse : mutex indisponible'],txt:"L'échéance est atteinte : <code>timedlock</code> <b>abandonne</b> et retourne <code>ETIMEDOUT</code>. T1 n'est plus bloqué : il reprend la main."},
+    {st:{T1:'run'},lab:{T1:'reprend la main'},txt:"T1 peut <b>réagir</b> : signaler l'erreur, libérer ce qu'il détient, réessayer plus tard… Mais <code>timedlock</code> seul <b>ne garantit pas</b> l'absence d'interblocage : si T1 garde ses autres verrous et réessaie en boucle, le blocage continue, simplement par tranches de 2 s."}
+  ]}
+]});
+
+/* ---------- Cartes de révision ---------- */
+Flashcards('fc', [
+  {k:'Définition', q:'Qu\'est-ce qu\'un interblocage (deadlock) ?', a:'Plusieurs threads <b>bloqués indéfiniment</b>, chacun attendant une ressource <b>détenue par un autre</b> thread, lui-même bloqué.'},
+  {k:'Distinguer', q:'Famine ou livelock ?', a:'<b>Famine</b> : un thread attend toujours, car d\'autres prennent la ressource avant lui. <b>Livelock</b> : les threads s\'agitent (CPU occupé) sans jamais progresser.'},
+  {k:'Coffman', q:'Les 4 conditions nécessaires ?', a:'1. Exclusion mutuelle · 2. Possession et attente · 3. Absence de préemption · 4. Attente circulaire. <b>Toutes</b> en même temps.'},
+  {k:'Prévention', q:'Comment prévenir un interblocage ?', a:'Rendre <b>au moins une</b> condition de Coffman impossible : ordre global, trylock + libération, abandon après délai…'},
+  {k:'Graphe', q:'Que signifient T1 → M1 et M1 → T1 ?', a:'<b>T1 → M1</b> : T1 demande M1. <b>M1 → T1</b> : M1 est détenue par T1.'},
+  {k:'Détection', q:'Que signifie un cycle dans le graphe ?', a:'Avec des ressources à <b>instance unique</b> : un <b>interblocage</b>.'},
+  {k:'5.1', q:'Principe de l\'ordre global ?', a:'Tous les threads verrouillent dans le même ordre (M1 &lt; M2 &lt; M3). Casse l\'<b>attente circulaire</b>. Limite : discipline globale.'},
+  {k:'5.2', q:'pthread_mutex_trylock() ?', a:'Essaie sans bloquer : <code>0</code> si acquis, <code>EBUSY</code> si occupé. Stratégie : libérer M1 si M2 échoue. Limites : famine, attente active.'},
+  {k:'5.3', q:'pthread_mutex_timedlock() ?', a:'Attend jusqu\'à une échéance <b>absolue</b> (<code>CLOCK_REALTIME</code>) : <code>0</code> ou <code>ETIMEDOUT</code>. Évite l\'attente infinie, mais ne garantit pas l\'absence d\'interblocage.'},
+  {k:'3.3', q:'Interblocage indirect ?', a:'Les mutex sont pris dans des fonctions différentes (A→B, C→D) : le cycle n\'apparaît qu\'en analysant <b>tout le programme</b>.'},
+  {k:'Outils', q:'POSIX détecte-t-il les interblocages ?', a:'<b>Non</b>, aucune fonction générale. Il faut analyser les dépendances, utiliser des outils (Helgrind, gdb) et tester.'}
+]);
+
+/* ---------- Quiz ---------- */
+Quiz('quizbox', [
+  {q:"Qu'est-ce qu'un interblocage ?", o:["Un thread qui calcule un résultat faux","Plusieurs threads bloqués indéfiniment, chacun attendant une ressource détenue par un autre","Un thread qui s'exécute trop lentement"], a:1, e:"C'est la définition 1.1 : une attente mutuelle sans fin."},
+  {q:"Deux threads libèrent et reprennent sans cesse leurs ressources pour se laisser passer, sans jamais avancer. C'est…", o:["Un interblocage","Une famine","Un livelock"], a:2, e:"Ils restent actifs (CPU occupé) mais ne font aucun travail utile : c'est un interblocage actif."},
+  {q:"Un thread de faible priorité n'obtient jamais le mutex, car des threads prioritaires le prennent toujours avant lui. C'est…", o:["Une famine","Un livelock","Un interblocage"], a:0, e:"Les autres avancent ; lui seul est privé de la ressource."},
+  {q:"Combien de conditions de Coffman doivent être réunies pour qu'un interblocage soit possible ?", o:["Une seule suffit","Deux","Les quatre, simultanément"], a:2, e:"D'où la stratégie de prévention : en rendre une seule impossible suffit."},
+  {q:"« T1 conserve M1 pendant qu'il attend M2 » correspond à quelle condition ?", o:["Exclusion mutuelle","Possession et attente","Absence de préemption","Attente circulaire"], a:1, e:"Hold and Wait : garder une ressource tout en en demandant une autre."},
+  {q:"Dans l'exemple 1, le <code>sleep(1)</code> garantit-il l'interblocage ?", o:["Oui, toujours","Non : il le rend plus probable, mais l'ordonnancement reste non déterministe","Non, il l'empêche"], a:1, e:"Les threads peuvent aussi s'exécuter l'un après l'autre sans blocage."},
+  {q:"Dans un graphe d'allocation des ressources, que signifie l'arête <b>M1 → T1</b> ?", o:["T1 demande M1","M1 est détenue par T1","M1 et T1 sont libres"], a:1, e:"Ressource → thread = détention. Thread → ressource = demande."},
+  {q:"Ressources à instance unique : un cycle dans le graphe indique…", o:["Un interblocage","Rien de particulier","Une famine"], a:0, e:"C'est la règle de détection de la section 4.2."},
+  {q:"L'ordre global M1 &lt; M2 &lt; M3 casse quelle condition ?", o:["L'attente circulaire","L'exclusion mutuelle","L'absence de préemption"], a:0, e:"Si tout le monde monte dans le même ordre, aucune boucle ne peut se former."},
+  {q:"Que retourne <code>pthread_mutex_trylock()</code> si le mutex est déjà verrouillé ?", o:["0","ETIMEDOUT","EBUSY"], a:2, e:"Et il retourne immédiatement, sans attendre."},
+  {q:"Quelle est la principale limite de la stratégie « trylock puis libération » ?", o:["Elle provoque toujours un interblocage","Famine possible et attentes actives répétées","Elle ne fonctionne qu'avec des sémaphores"], a:1, e:"Un thread peut échouer encore et encore ; il faut un délai de reprise ou une politique d'équité."},
+  {q:"<code>pthread_mutex_timedlock()</code> garantit-il l'absence d'interblocage ?", o:["Oui","Non : il évite seulement une attente infinie sur ce mutex","Oui, si le délai est court"], a:1, e:"Des threads peuvent toujours garder des ressources et s'attendre, pendant une durée limitée."}
+], 'ch4');
+})();
+</script>
+</body>
+</html>

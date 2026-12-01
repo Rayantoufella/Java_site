@@ -3,80 +3,302 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Java · POO — schémas animés</title>
+  <title>Révisions S5</title>
   <script>
-    // Appliqué avant le rendu pour éviter le flash de thème
+    // Même clé de thème que les modules : le choix est partagé
     try {
       var t = localStorage.getItem('jr-theme');
       if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
-      if (localStorage.getItem('jr-focus') === '1') document.documentElement.dataset.focus = '1';
     } catch (e) {}
   </script>
-  <!-- Polices (facultatives) : sans connexion, les polices système prennent le relais -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='1.5'%20y='1.5'%20width='29'%20height='29'%20rx='7'%20fill='%23FFD43B'%20stroke='%23121212'%20stroke-width='3'/%3E%3Cg%20transform='translate%284%204%29'%20fill='none'%20stroke='%23121212'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%209.5L12%204.5l10%205-10%205z'/%3E%3Cpath%20d='M6%2011.5v4.3c0%201.6%202.7%203.2%206%203.2s6-1.6%206-3.2v-4.3'/%3E%3Cpath%20d='M22%209.5v5'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/code.css">
-  <link rel="stylesheet" href="css/brouillon.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      color-scheme:light;
+      --display:"Space Grotesk","Inter",system-ui,sans-serif;
+      --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+      --bg:#FBF6EC; --surface:#FFFFFF; --surface-2:#F4EEE1;
+      --ink:#121212; --muted:#625C51; --line:#121212; --line-soft:rgba(18,18,18,.16); --sh-c:#121212;
+      --yellow:#FFD43B; --pink:#FF90C8; --blue:#6E9DFF; --green:#52D486; --orange:#FFA24C; --purple:#B59BFF;
+      --yellow-soft:#FFF2BF; --blue-soft:#DFE9FF; --pink-soft:#FFE3F1; --green-soft:#D9F6E4;
+      --grid:rgba(18,18,18,.06);
+    }
+    @media (prefers-color-scheme: dark){
+      :root:not([data-theme="light"]){
+        color-scheme:dark;
+        --bg:#111111; --surface:#1B1B1B; --surface-2:#242424;
+        --ink:#F3EFE6; --muted:#A49E92; --line:#EDE8DD; --line-soft:rgba(237,232,221,.18); --sh-c:#EDE8DD; --grid:rgba(237,232,221,.05);
+        --yellow-soft:#3A3213; --blue-soft:#1C2744; --pink-soft:#3B1F2E; --green-soft:#15301F;
+      }
+    }
+    :root[data-theme="dark"]{
+      color-scheme:dark;
+      --bg:#111111; --surface:#1B1B1B; --surface-2:#242424;
+      --ink:#F3EFE6; --muted:#A49E92; --line:#EDE8DD; --line-soft:rgba(237,232,221,.18); --sh-c:#EDE8DD; --grid:rgba(237,232,221,.05);
+      --yellow-soft:#3A3213; --blue-soft:#1C2744; --pink-soft:#3B1F2E; --green-soft:#15301F;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font:16px/1.6 var(--font);color:var(--ink);background:var(--bg);
+      background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+      background-size:28px 28px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+    a{color:inherit}
+    .wrap{max-width:1080px;margin:0 auto;padding:22px 16px 64px}
+
+    /* Barre du haut */
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:36px}
+    .brand{display:flex;align-items:center;gap:10px;font:700 17px var(--display);text-decoration:none}
+    .logo{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:var(--yellow);color:#121212;
+      display:grid;place-items:center;font:700 15px var(--mono);box-shadow:2px 2px 0 var(--sh-c)}
+    .icon-btn{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);
+      display:grid;place-items:center;cursor:pointer;box-shadow:2px 2px 0 var(--sh-c);padding:0;transition:transform .12s,box-shadow .12s}
+    .icon-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--sh-c)}
+    .icon-btn svg{width:19px;height:19px}
+    .logo svg{width:22px;height:22px}
+    .mod .ic svg{width:28px;height:28px}
+    .add span svg{width:24px;height:24px}
+    a.mod-top{text-decoration:none}
+    .mod:not(.soon) .ic{transition:transform .2s}
+    .mod:not(.soon):hover .ic{transform:rotate(-6deg) scale(1.06)}
+
+    /* Boîtes communes */
+    .box{border:2px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:4px 4px 0 var(--sh-c)}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:2px solid var(--line);border-radius:10px;
+      background:var(--yellow);color:#121212;font:700 15px var(--display);text-decoration:none;box-shadow:3px 3px 0 var(--sh-c);
+      transition:transform .12s,box-shadow .12s;white-space:nowrap}
+    .btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh-c)}
+    .btn:active{transform:translate(2px,2px);box-shadow:none}
+    .bar{height:12px;border:2px solid var(--line);border-radius:999px;background:var(--surface-2);overflow:hidden}
+    .bar i{display:block;height:100%;background:var(--green);border-right:2px solid var(--line)}
+    .bar i[style*="width:0%"]{border-right:0}
+    .kicker{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+    h2.sec{font:700 24px var(--display);margin:44px 0 16px}
+
+    /* Héros */
+    .hero{display:grid;grid-template-columns:1.4fr 1fr;gap:22px;align-items:stretch}
+    .hero-txt{padding:4px 0}
+    h1{font:700 clamp(32px,5.6vw,50px)/1.05 var(--display);letter-spacing:-.02em;margin:0 0 14px}
+    h1 mark{background:var(--yellow);color:#121212;padding:0 .15em;border-radius:6px}
+    .lead{color:var(--muted);max-width:540px;margin:0 0 22px;font-size:17px}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:520px}
+    .stat{padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--surface)}
+    .stat b{display:block;font:700 26px/1.1 var(--display)}
+    .stat span{font-size:13px;color:var(--muted)}
+    .resume{padding:22px;display:flex;flex-direction:column;gap:12px;background:var(--yellow-soft)}
+    .resume h3{font:700 21px/1.2 var(--display);margin:0}
+    .resume p{margin:0;color:var(--muted);font-size:15px}
+    .resume .btn{align-self:flex-start;margin-top:auto}
+    .week{display:flex;gap:6px}
+    .week i{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;background:var(--surface)}
+    .week i.on{background:var(--green)}
+
+    /* Modules */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+    .mod{display:flex;flex-direction:column;overflow:hidden}
+    .mod-top{display:flex;align-items:center;gap:14px;padding:18px 20px;border-bottom:2px solid var(--line)}
+    .mod .ic{width:52px;height:52px;flex:none;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center;
+      font:700 18px var(--mono);color:#121212;background:var(--surface);box-shadow:2px 2px 0 var(--sh-c)}
+    .mod h3{font:700 20px/1.15 var(--display);margin:0}
+    .mod-body{padding:18px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+    .mod-body>p{margin:0;color:var(--muted);font-size:15px}
+    .mod-body>p.small{font:600 12.5px var(--mono);margin-top:-6px}
+    .tag{align-self:flex-start;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;
+      padding:2px 8px;border:2px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--ink);margin-top:4px;display:inline-block}
+    .tag.on{background:var(--green);color:#121212}
+    .prow{display:flex;align-items:center;gap:10px;font:700 13px var(--mono)}
+    .prow .bar{flex:1}
+    .chaps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+    .chaps a{display:flex;align-items:center;gap:10px;padding:7px 10px;border:2px solid var(--line-soft);border-radius:9px;
+      text-decoration:none;font-size:14.5px;transition:border-color .12s,background .12s}
+    .chaps a:hover{border-color:var(--line);background:var(--surface-2)}
+    .chaps .n{font:700 12px var(--mono);padding:1px 6px;border:2px solid var(--line);border-radius:6px;background:var(--surface-2)}
+    .chaps .t{flex:1}
+    .chaps .c{font:600 12px var(--mono);color:var(--muted)}
+    .chaps .c.full{color:var(--ink);background:var(--green);padding:0 6px;border-radius:5px}
+    .mod .btn{align-self:flex-start;margin-top:auto}
+    .mod.soon{box-shadow:none;border-style:dashed}
+    .mod.soon .mod-top{border-bottom-style:dashed}
+    .mod.soon .ic{box-shadow:none;opacity:.75}
+    .add{border:2px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:10px;text-align:center;padding:24px;color:var(--muted);min-height:220px}
+    .add span{width:48px;height:48px;border:2px solid var(--line);border-radius:12px;display:grid;place-items:center;font:700 22px var(--mono);color:var(--ink)}
+
+    /* Méthode */
+    .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:s}
+    .step{padding:16px;border:2px solid var(--line);border-radius:12px;background:var(--surface)}
+    .step b{display:flex;align-items:center;gap:8px;font:700 16px var(--display);margin-bottom:4px}
+    .step b::before{counter-increment:s;content:counter(s);width:26px;height:26px;border:2px solid var(--line);border-radius:7px;
+      display:grid;place-items:center;font:700 13px var(--mono);background:var(--pink);color:#121212}
+    .step:nth-child(2) b::before{background:var(--blue)} .step:nth-child(3) b::before{background:var(--yellow)} .step:nth-child(4) b::before{background:var(--green)}
+    .step p{margin:0;font-size:14px;color:var(--muted)}
+
+    footer{margin-top:56px;color:var(--muted);font-size:13px;text-align:center}
+
+    @media (max-width:800px){
+      .hero{grid-template-columns:1fr}
+      .steps{grid-template-columns:1fr 1fr}
+    }
+    @media (max-width:460px){
+      .steps{grid-template-columns:1fr}
+      .stat b{font-size:22px}
+      .grid{grid-template-columns:1fr}
+    }
+  </style>
 </head>
 <body>
-  <button class="skip" type="button" data-skip>Aller au contenu</button>
-  <header class="topbar">
-    <button id="menu-btn" class="icon-btn menu-btn" type="button" aria-label="Afficher le sommaire">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
-    <a class="brand" href="#accueil"><span class="logo">{ }</span><span><b>Java · POO</b><small>schémas animés · S5</small></span></a>
-    <nav class="toptabs" id="toptabs" aria-label="Chapitres"></nav>
-    <div class="top-actions">
-      <button id="kbar-btn" class="kbar-btn" type="button" aria-label="Rechercher (Ctrl+K)" title="Rechercher une notion, un quiz, une page">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <span>Rechercher…</span><kbd>Ctrl K</kbd>
-      </button>
-      <span class="gprog" id="gprog" title="Notions maîtrisées"></span>
-      <a class="btn sm pink" id="quiz-btn" href="#ch02-quiz">Quiz</a>
-      <button id="focus-btn" class="icon-btn focus-btn" type="button" aria-pressed="false" aria-label="Mode focus (touche F)" title="Mode focus : masque le sommaire et le rail (F)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg>
-      </button>
-      <button id="backup-btn" class="icon-btn" type="button" aria-label="Sauvegarder ma progression" title="Sauvegarder / restaurer ma progression">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
-      </button>
-      <button id="theme-btn"class="icon-btn" type="button" aria-label="Changer de thème" title="Thème clair / sombre">
+  <div class="wrap">
+    <header>
+      <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5L12 4.5l10 5-10 5z"/><path d="M6 11.5v4.3c0 1.6 2.7 3.2 6 3.2s6-1.6 6-3.2v-4.3"/><path d="M22 9.5v5"/></svg></span><span>Révisions · MI-I &amp; IL</span></a>
+      <button id="theme-btn" class="icon-btn" type="button" aria-label="Changer de thème" title="Thème clair / sombre">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
       </button>
+    </header>
+
+    <section class="hero">
+      <div class="hero-txt">
+        <p class="kicker" id="hello">Bienvenue</p>
+        <h1>Apprends, pratique, <mark>maîtrise</mark>.</h1>
+        <p class="lead">Ton espace de révision du semestre 5. Chaque module explique les notions avec des schémas animés, puis te fait pratiquer avec des exercices et des quiz.</p>
+        <div class="stats">
+          <div class="stat"><b id="st-mod">0</b><span>module(s) ouverts</span></div>
+          <div class="stat"><b id="st-done">0</b><span>notions travaillées</span></div>
+          <div class="stat"><b id="st-streak">0</b><span>jour(s) de suite</span></div>
+        </div>
+      </div>
+      <aside class="box resume" id="resume"></aside>
+    </section>
+
+    <h2 class="sec">Mes modules</h2>
+    <div class="grid" id="modules"></div>
+
+    <h2 class="sec">Comment réviser</h2>
+    <div class="steps">
+      <div class="step"><b>Comprendre</b><p>Lis la notion et regarde le schéma animé pas à pas.</p></div>
+      <div class="step"><b>Pratiquer</b><p>Fais les exercices, puis compare avec la correction.</p></div>
+      <div class="step"><b>Vérifier</b><p>Passe le quiz du chapitre pour voir ce qui reste flou.</p></div>
+      <div class="step"><b>Revenir</b><p>Reviens chaque jour un peu : la série de jours t'aide à tenir.</p></div>
     </div>
-    <div class="readbar"><i></i></div>
-  </header>
 
-  <div class="layout">
-    <nav class="nav" id="nav" aria-label="Sommaire"></nav>
-    <main class="content"><div class="inner" id="content"></div></main>
-    <aside class="rail" id="rail" aria-label="Sur cette page"></aside>
+    <footer>Semestre 5 · Université Ibn Zohr · ta progression est gardée dans ce navigateur</footer>
   </div>
-  <div class="overlay" id="scrim"></div>
 
-  <!-- Ordre : noyau → ateliers → plan → chapitres (+ pratique) → coloration → pratique → application -->
-  <script src="js/core.js"></script>
-  <script src="js/widgets.js"></script>
-  <script src="js/plan.js"></script>
-  <script src="js/chapters/ch02.js"></script>
-  <script src="js/chapters/ch02.pratique.js"></script>
-  <script src="js/chapters/ch02.atelier.js"></script>
-  <script src="js/chapters/ch02.tp.js"></script>
-  <script src="js/chapters/ch03.js"></script>
-  <script src="js/chapters/ch03.pratique.js"></script>
-  <script src="js/chapters/ch03.atelier.js"></script>
-  <script src="js/chapters/ch03.tp.js"></script>
-  <script src="js/chapters/ch04.js"></script>
-  <script src="js/chapters/ch04.pratique.js"></script>
-  <script src="js/chapters/ch04.atelier.js"></script>
-  <script src="js/chapters/ch04.tp.js"></script>
-  <script src="js/chapters/ch05.js"></script>
-  <script src="js/chapters/ch05.pratique.js"></script>
-  <script src="js/chapters/ch05.atelier.js"></script>
-  <script src="js/chapters/ch05.tp.js"></script>
-  <script src="js/highlight.js"></script>
-  <script src="js/practice.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/brouillon.js"></script>
+  <script>
+    /* Liste des modules.
+       Pour ajouter un module : créer son dossier (ex. temps-reel/index.html),
+       puis remplir "url", mettre "pret: true" et, si possible, une fonction "lire"
+       qui renvoie sa progression : { done, total, chapters:[{num,titre,href,done,total}], last }. */
+    var MODULES = [
+      { nom: 'Java · POO', icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4H6a2 2 0 0 0-2 2v3.5a2.5 2.5 0 0 1-2 2.5 2.5 2.5 0 0 1 2 2.5V18a2 2 0 0 0 2 2h1"/><path d="M17 4h1a2 2 0 0 1 2 2v3.5a2.5 2.5 0 0 0 2 2.5 2.5 2.5 0 0 0-2 2.5V18a2 2 0 0 1-2 2h-1"/><path d="M12 7.5l3.8 2.2v4.6L12 16.5l-3.8-2.2V9.7z"/><path d="M8.2 9.7L12 12l3.8-2.3M12 12v4.5"/></svg>', couleur: 'var(--yellow)', fond: 'var(--yellow-soft)',
+        url: 'java/index.html', pret: true, unite: 'notions maîtrisées',
+        texte: 'Bases du langage, classes et objets, héritage, polymorphisme, exceptions.',
+        lire: function () {
+          var s = load('jr-summary');
+          if (s) (s.chapters || []).forEach(function (c) { c.href = 'java/index.html#' + c.id; });
+          if (s && s.last) s.last.href = 'java/index.html#' + s.last.id;
+          return s;
+        } },
+      { nom: 'Programmation temps réel', icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/><path d="M12 13.5V9.5M12 13.5l2.8 1.8"/></svg>', couleur: 'var(--blue)', fond: 'var(--blue-soft)',
+        url: 'temps-reel/index.html', pret: true, unite: 'sections vues',
+        texte: 'Synchronisation (mutex, sémaphores, conditions) et interblocage. D\'autres chapitres arrivent.',
+        lire: function () {
+          // Le module temps réel garde « ptr:seen:<page> » (sections vues) et « ptr:total:<page> »
+          var chaps = [
+            { page: 'ch3', num: '03', titre: 'Synchronisation', href: 'temps-reel/chapitre3.html' },
+            { page: 'ch4', num: '04', titre: 'Interblocage', href: 'temps-reel/chapitre4.html' }
+          ];
+          var any = false, done = 0, total = 0;
+          chaps.forEach(function (c) {
+            var seen = load('ptr:seen:' + c.page), tot = load('ptr:total:' + c.page);
+            if (seen || tot) any = true;
+            c.done = (seen || []).length; c.total = tot || 0;
+            done += c.done; total += c.total;
+          });
+          return any ? { done: done, total: total, chapters: chaps, last: null } : null;
+        } },
+      { nom: 'Génie logiciel', icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="5.5" rx="1.2"/><path d="M8.5 5.6h7"/><rect x="2.5" y="15.5" width="7" height="5.5" rx="1.2"/><rect x="14.5" y="15.5" width="7" height="5.5" rx="1.2"/><path d="M12 8.5V12M6 15.5V12h12v3.5"/></svg>', couleur: 'var(--pink)', fond: 'var(--pink-soft)',
+        url: '', pret: false,
+        texte: 'Cycle de vie du logiciel, UML, méthodes de conception.' }
+    ];
+
+    function load(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function pct(d, t) { return t ? Math.round(100 * d / t) : 0; }
+    function bar(p) { return '<div class="bar"><i style="width:' + p + '%"></i></div>'; }
+
+    var h = new Date().getHours();
+    document.getElementById('hello').textContent = h < 5 ? 'Bonne nuit' : h < 18 ? 'Bonjour' : 'Bonsoir';
+
+    /* Cartes des modules */
+    var box = document.getElementById('modules'), opened = 0, done = 0, streak = 0, days = [], reprendre = null;
+    MODULES.forEach(function (m) {
+      var s = m.pret && m.lire ? m.lire() : null;
+      if (s) {
+        opened++; done += s.done || 0;
+        if ((s.streak || 0) > streak) { streak = s.streak; days = s.days || []; }
+        if (!reprendre && s.last) reprendre = { m: m, s: s };
+      }
+      var el = document.createElement('article');
+      el.className = 'box mod' + (m.pret ? '' : ' soon');
+      var body = '<p>' + esc(m.texte) + '</p>';
+      if (m.pret && s) {
+        var p = pct(s.done, s.total);
+        body += '<div class="prow">' + bar(p) + '<span>' + p + '%</span></div><p class="small">' + s.done + ' / ' + s.total + ' ' + esc(m.unite) + '</p>';
+        body += '<ul class="chaps">' + (s.chapters || []).map(function (c) {
+          return '<li><a href="' + esc(c.href || m.url) + '"><span class="n">' + esc(c.num) + '</span><span class="t">' + esc(c.titre) +
+            '</span><span class="c' + (c.total && c.done === c.total ? ' full' : '') + '">' + (c.total ? c.done + '/' + c.total : '—') + '</span></a></li>';
+        }).join('') + '</ul>';
+        body += '<a class="btn" href="' + esc(s.last ? s.last.href : m.url) + '">' + (s.done ? 'Continuer' : 'Commencer') + ' →</a>';
+      } else if (m.pret) {
+        body += '<div class="prow">' + bar(0) + '<span>0%</span></div>';
+        body += '<a class="btn" href="' + m.url + '">Commencer →</a>';
+      }
+      el.innerHTML =
+        '<div class="mod-top" style="background:' + m.fond + '"><span class="ic" style="background:' + m.couleur + '">' + m.icone + '</span>' +
+        '<div><h3>' + esc(m.nom) + '</h3><span class="tag' + (m.pret ? ' on' : '') + '">' + (m.pret ? 'Disponible' : 'Bientôt') + '</span></div></div>' +
+        '<div class="mod-body">' + body + '</div>';
+      box.appendChild(el);
+    });
+    var add = document.createElement('div');
+    add.className = 'add';
+    add.innerHTML = '<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><p>D\'autres modules arrivent bientôt.</p>';
+    box.appendChild(add);
+
+    /* Statistiques */
+    document.getElementById('st-mod').textContent = opened;
+    document.getElementById('st-done').textContent = done;
+    document.getElementById('st-streak').textContent = streak;
+
+    /* Bloc « Reprendre » */
+    var r = document.getElementById('resume');
+    function dayKey(off) { var d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+    var week = '';
+    for (var i = 6; i >= 0; i--) week += '<i' + (days.indexOf(dayKey(i)) >= 0 ? ' class="on"' : '') + ' title="' + dayKey(i) + '"></i>';
+    if (reprendre) {
+      var L = reprendre.s.last;
+      r.innerHTML = '<p class="kicker">Reprendre où tu t\'es arrêté</p>' +
+        '<h3>' + esc(L.num) + ' · ' + esc(L.titre) + '</h3>' +
+        '<p>' + esc(reprendre.m.nom) + ' — ' + esc(L.chapitre) + '</p>' +
+        '<div><p class="kicker">Cette semaine</p><div class="week">' + week + '</div></div>' +
+        '<a class="btn" href="' + esc(L.href) + '">Reprendre →</a>';
+    } else {
+      var first = MODULES.filter(function (m) { return m.pret; })[0];
+      r.innerHTML = '<p class="kicker">Pour commencer</p>' +
+        '<h3>Choisis un module ci-dessous</h3>' +
+        '<p>Ta progression, ta dernière notion et ta série de jours apparaîtront ici.</p>' +
+        (first ? '<a class="btn" href="' + first.url + '">Ouvrir ' + esc(first.nom) + ' →</a>' : '');
+    }
+
+    /* Thème */
+    document.getElementById('theme-btn').addEventListener('click', function () {
+      var root = document.documentElement;
+      var cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var nx = cur === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = nx;
+      try { localStorage.setItem('jr-theme', nx); } catch (e) {}
+    });
+  </script>
 </body>
 </html>

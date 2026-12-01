@@ -12,7 +12,7 @@
 |---|---|---|
 | Ch02 — Bases du langage | TP1 | ✅ Validé |
 | Ch03 — Classes et Objets | TP2 | ✅ Validé |
-| Ch04 — Héritage | TP3 (ex.1 et 2) | 🟡 Complet (notions + pratique + 3 ateliers + page TP3) — en attente de validation |
+| Ch04 — Héritage | TP3 (ex.1 et 2) | 🟡 Complet (notions + pratique + 3 ateliers + page TP3) — revérifié le 2026-12-01 (code compilé avec JDK 27), en attente de validation |
 | Ch05 — Héritage et Polymorphisme | TP3 ex.2 + TP4 | 🟡 Rédigé — en attente de validation |
 | Ch06 — Packages, Javadoc, Exceptions, Sérialisation | TP4 | ⬜ À faire |
 | Ch07 — Les collections | — | 🔒 Support non encore fourni |

@@ -1020,7 +1020,7 @@
     var b = document.createElement('button');
     b.id = 'bro-btn'; b.type = 'button'; b.className = 'btn sm bro-top'; b.setAttribute('aria-pressed', 'false');
     b.title = 'Brouillon : une page pour dessiner librement (touche B)';
-    b.innerHTML = '<span aria-hidden="true">✎</span> Brouillon';
+    b.innerHTML = '<span aria-hidden="true">✎</span><span class="bro-txt"> Brouillon</span>'; b.setAttribute('aria-label', 'Brouillon');
     b.addEventListener('click', function () { if (isOpen()) close(); else open(); });
     var q = document.getElementById('quiz-btn');
     bar.insertBefore(b, q || bar.firstChild);

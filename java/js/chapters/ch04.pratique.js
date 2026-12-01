@@ -153,9 +153,9 @@ JR.registerPractice('ch04', {
               }
           }
         `,
-        lignes: [8],
+        lignes: [7, 8],
         indice: 'Les paramètres sont-ils les mêmes que dans la mère ?',
-        expl: H`<code>cri(int)</code> n'a pas les mêmes paramètres que <code>cri()</code> : c'est une <strong>surcharge</strong>, pas une redéfinition. <code>@Override</code> le détecte : <em>method does not override or implement a method from a supertype</em>.`
+        expl: H`<code>cri(int)</code> n'a pas les mêmes paramètres que <code>cri()</code> : c'est une <strong>surcharge</strong>, pas une redéfinition. <code>@Override</code> le détecte : <em>cri(int) in Chat does not override or implement a method from a supertype</em>.`
       },
       quiz: [
         { q: 'Redéfinir une méthode, c\'est garder…', opts: ['le nom seulement', 'le nom, les paramètres et le type de retour', 'les paramètres seulement'], a: 1, e: 'Signature identique ; seul le corps change.' },
@@ -275,7 +275,7 @@ JR.registerPractice('ch04', {
               }
           }
         `,
-        lignes: [7],
+        lignes: [6, 7],
         indice: 'Compare l\'orthographe avec la méthode de Object.',
         expl: H`La méthode de <code>Object</code> s'appelle <code>toString</code> (S majuscule). <code>tostring</code> ne redéfinit rien, et <code>@Override</code> le signale. Sans l'annotation, <code>println(livre)</code> afficherait encore <code>Livre@…</code>.`
       },
@@ -335,12 +335,12 @@ JR.registerPractice('ch04', {
         `,
         lignes: [8],
         indice: 'Que signifie final devant une méthode ?',
-        expl: H`<code>incrementer()</code> est <code>final</code> dans <code>Compteur</code> : aucune fille ne peut la <strong>redéfinir</strong> (<em>cannot override; overridden method is final</em>). Une méthode avec un autre nom ou d'autres paramètres serait permise.`
+        expl: H`<code>incrementer()</code> est <code>final</code> dans <code>Compteur</code> : aucune fille ne peut la <strong>redéfinir</strong> (<em>incrementer() in CompteurDouble cannot override incrementer() in Compteur — overridden method is final</em>). Une méthode avec un autre nom ou d'autres paramètres serait permise.`
       },
       quiz: [
         { q: '<code>final</code> devant une classe interdit…', opts: ['de créer des objets', 'd\'en hériter', 'de l\'importer'], a: 1, e: 'On peut toujours faire <code>new</code>.' },
         { q: '<code>final</code> devant une méthode interdit…', opts: ['de l\'appeler', 'de la redéfinir', 'de la surcharger'], a: 1, e: 'La surcharge (autres paramètres) reste permise.' },
-        { q: 'Quelle classe Java est <code>final</code> ?', opts: ['<code>Object</code>', '<code>String</code>', '<code>Scanner</code> seulement'], a: 1, e: 'On ne peut pas créer de sous-classe de <code>String</code>.' },
+        { q: 'Quelle classe Java est <code>final</code> ?', opts: ['<code>Object</code>', '<code>String</code>', '<code>Voiture</code> du cours'], a: 1, e: 'On ne peut pas créer de sous-classe de <code>String</code>.' },
         { q: 'L\'erreur due à <code>final</code> arrive…', opts: ['à la compilation', 'à l\'exécution', 'jamais, c\'est un conseil'], a: 0, e: 'Le compilateur refuse avant toute exécution.' }
       ]
     }

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temps réel · Schémas animés</title>
+<meta name="description" content="Le cours de programmation temps réel en schémas animés : synchronisation et interblocage.">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('jr-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else{var p=JSON.parse(localStorage.getItem('ptr:theme'));if(p)document.documentElement.dataset.theme=p}}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='1.5'%20y='1.5'%20width='29'%20height='29'%20rx='7'%20fill='%236E9DFF'%20stroke='%23121212'%20stroke-width='3'/%3E%3Cg%20transform='translate%284%204%29'%20fill='none'%20stroke='%23121212'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='13.5'%20r='7.5'/%3E%3Cpath%20d='M10%202.5h4M12%202.5V6M18.2%207.3l1.6-1.6'/%3E%3Cpath%20d='M12%2013.5V9.5M12%2013.5l2.8%201.8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="home">
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" type="button" data-drawer aria-label="Ouvrir le sommaire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="icon-btn home-btn" href="../index.html" aria-label="Retour aux modules" title="Retour aux modules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
+  <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/><path d="M12 13.5V9.5M12 13.5l2.8 1.8"/></svg></span><span><b>Temps réel</b><small>schémas animés</small></span></a>
+  <nav class="toptabs" aria-label="Chapitres"><a class="on" href="index.html" aria-current="page">Accueil</a><a href="chapitre3.html"><span>03</span>Synchronisation</a><a href="chapitre4.html"><span>04</span>Interblocage</a></nav>
+  <div class="top-actions">
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Basculer clair / sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="readbar"><i></i></div>
+</header>
+<div class="overlay"></div>
+
+<div class="layout">
+<nav class="nav" aria-label="Sommaire du cours">
+  <div class="nav-group">
+    <div class="nav-label">Cours</div>
+    <a class="nav-chap on" href="index.html" aria-current="page"><span class="nc">⌂</span>Accueil</a>
+    <ol class="toc">
+      <li><a href="#chapitres"><span class="tn">01</span>Chapitres</a></li>
+      <li><a href="#mode"><span class="tn">02</span>Mode d'emploi</a></li>
+      <li><a href="#parcours"><span class="tn">03</span>Le fil rouge</a></li>
+      <li><a href="#exemples"><span class="tn">04</span>Exemples C</a></li>
+    </ol>
+    <a class="nav-chap" href="chapitre3.html" style="margin-top:10px"><span class="nc">03</span>Synchronisation</a>
+    <a class="nav-chap" href="chapitre4.html"><span class="nc">04</span>Interblocage</a>
+  </div>
+  <div class="nav-foot">Fonctionne hors ligne. Ta progression et tes scores restent sur cet appareil.</div>
+</nav>
+
+<main class="content"><div class="inner">
+
+<header class="page-head">
+  <div>
+    <div class="crumbs"><span>Programmation temps réel</span><span>/</span><span>S5</span></div>
+    <h1>Le cours, en <mark>schémas animés</mark></h1>
+    <p class="lead">Chaque notion se déroule étape par étape sous tes yeux, avec le code exécuté surligné et la sortie du terminal. Des labos pour manipuler, des cartes et des quiz pour réviser.</p>
+    <div class="meta">
+      <span class="pill"><b>2</b> chapitres</span>
+      <span class="pill"><b>18</b> schémas animés</span>
+      <span class="pill"><b>5</b> labos</span>
+      <span class="pill"><b>12</b> programmes C</span>
+    </div>
+    <div class="btns">
+      <a class="btn primary" href="chapitre3.html">Chapitre 3 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn pink" href="chapitre4.html">Chapitre 4 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 400 320">
+      <g transform="translate(30 30)">
+        <rect width="340" height="70" rx="12" style="fill:var(--surface);stroke:var(--line)" stroke-width="2.5"/>
+        <rect x="16" y="17" width="36" height="36" rx="8" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2.5"/>
+        <path d="M27 34v-5a7 7 0 0 1 14 0v5" fill="none" style="stroke:var(--line)" stroke-width="2.5"/>
+        <text x="68" y="32" style="fill:var(--ink)" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="16">Mutex</text>
+        <text x="68" y="52" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="600" font-size="11">un seul thread à la fois</text>
+        <circle cx="300" cy="35" r="15" style="fill:var(--t1);stroke:var(--line)" stroke-width="2.5" class="art-pulse"/>
+      </g>
+      <g transform="translate(30 125)">
+        <rect width="340" height="70" rx="12" style="fill:var(--surface);stroke:var(--line)" stroke-width="2.5"/>
+        <rect x="16" y="17" width="36" height="36" rx="8" style="fill:var(--blue);stroke:var(--line)" stroke-width="2.5"/>
+        <text x="34" y="41" text-anchor="middle" fill="#121212" font-family="JetBrains Mono,monospace" font-weight="700" font-size="16">3</text>
+        <text x="68" y="32" style="fill:var(--ink)" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="16">Sémaphore</text>
+        <text x="68" y="52" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="600" font-size="11">N autorisations</text>
+        <circle cx="262" cy="35" r="10" style="fill:var(--green);stroke:var(--line)" stroke-width="2"/><circle cx="288" cy="35" r="10" style="fill:var(--green);stroke:var(--line)" stroke-width="2"/><circle cx="314" cy="35" r="10" style="fill:var(--surface-2);stroke:var(--line)" stroke-width="2" class="art-pulse"/>
+      </g>
+      <g transform="translate(30 220)">
+        <rect width="340" height="70" rx="12" style="fill:var(--red-soft);stroke:var(--line)" stroke-width="2.5"/>
+        <rect x="16" y="17" width="36" height="36" rx="8" style="fill:var(--red);stroke:var(--line)" stroke-width="2.5"/>
+        <path d="M27 28a8 8 0 0 1 14 0M41 42a8 8 0 0 1-14 0" fill="none" style="stroke:var(--line)" stroke-width="2.5"/>
+        <text x="68" y="32" style="fill:var(--ink)" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="16">Interblocage</text>
+        <text x="68" y="52" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="600" font-size="11">détecter · prévenir</text>
+        <path d="M278 22a14 14 0 1 1-1 26" fill="none" style="stroke:var(--bad)" stroke-width="3" class="art-flow"/>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<section class="sec" id="chapitres">
+  <div class="sec-head">
+    <span class="sec-num">Chapitres</span>
+    <h2>Choisis ton chapitre</h2>
+    <p class="lead">Ta progression (sections vues, meilleur score au quiz) est enregistrée automatiquement sur cet appareil.</p>
+  </div>
+  <div class="chap-cards">
+    <a class="chap-card" href="chapitre3.html">
+      <div class="cc-top y"><span class="cc-n">03</span><span class="tag">10 schémas · 8 questions</span></div>
+      <div class="cc-body">
+        <h3>Mécanismes et outils de synchronisation</h3>
+        <p>Data race, section critique, mutex, sémaphores, variables de condition, opérations atomiques, inversion de priorité.</p>
+        <div class="cc-list"><span class="chip">Mutex</span><span class="chip">Sémaphore</span><span class="chip">cond_wait</span><span class="chip">atomic</span></div>
+        <div class="cc-prog"><div class="cc-bar"><i id="p3"></i></div><div class="cc-meta"><span id="m3">0 section vue</span><span>Quiz : <b data-best="ch3" data-of="8">—</b></span></div></div>
+      </div>
+      <div class="cc-go">Ouvrir le chapitre <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+    </a>
+    <a class="chap-card" href="chapitre4.html">
+      <div class="cc-top p"><span class="cc-n">04</span><span class="tag">8 schémas · 12 questions</span></div>
+      <div class="cc-body">
+        <h3>Interblocage : détection et prévention</h3>
+        <p>Deadlock, famine, livelock, conditions de Coffman, graphe d'allocation, ordre global, <code>trylock</code>, <code>timedlock</code>.</p>
+        <div class="cc-list"><span class="chip">Coffman</span><span class="chip">Graphe</span><span class="chip">trylock</span><span class="chip">timedlock</span></div>
+        <div class="cc-prog"><div class="cc-bar"><i id="p4"></i></div><div class="cc-meta"><span id="m4">0 section vue</span><span>Quiz : <b data-best="ch4" data-of="12">—</b></span></div></div>
+      </div>
+      <div class="cc-go">Ouvrir le chapitre <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+    </a>
+  </div>
+</section>
+
+<section class="sec" id="mode">
+  <div class="sec-head">
+    <span class="sec-num">Mode d'emploi</span>
+    <h2>Comment utiliser ces pages</h2>
+    <p class="lead">Tous les schémas fonctionnent de la même manière : un atelier en deux colonnes, schéma à gauche, explications et code à droite.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card reveal"><span class="idx">1</span><h4>Avance étape par étape</h4><p>Bouton <b>Lecture</b> pour l'animation automatique, ou flèches pour avancer à ton rythme. Les numéros d'étape sont cliquables.</p></div>
+    <div class="card reveal"><span class="idx">2</span><h4>Suis le code</h4><p>La ligne exécutée s'allume en jaune. L'onglet bascule tout seul vers le bon thread ; décoche <b>suivre</b> pour garder ton onglet.</p></div>
+    <div class="card reveal"><span class="idx">3</span><h4>Manipule les labos</h4><p>Simulateur de Coffman, détection de cycle, validateur d'ordre, signal / broadcast, assistant de choix.</p></div>
+    <div class="card reveal"><span class="idx">4</span><h4>Révise</h4><p>Cartes à retourner, puis quiz corrigé. Ton meilleur score est gardé.</p></div>
+  </div>
+  <h3 class="h3"><span class="sn">⌨</span>Raccourcis clavier</h3>
+  <div class="tw reveal"><table>
+    <thead><tr><th>Touche</th><th>Action (souris sur un schéma, ou schéma sélectionné)</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>→</kbd></td><td>Étape suivante</td></tr>
+      <tr><td><kbd>←</kbd></td><td>Étape précédente</td></tr>
+      <tr><td><kbd>Espace</kbd></td><td>Lecture / pause</td></tr>
+      <tr><td><kbd>Début</kbd></td><td>Revenir à la première étape</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="sec" id="parcours">
+  <div class="sec-head">
+    <span class="sec-num">Le fil rouge</span>
+    <h2>Du problème à la solution</h2>
+    <p class="lead">Les deux chapitres racontent une seule histoire.</p>
+  </div>
+  <div class="flow">
+    <div class="fnode reveal" style="--i:0"><span class="fn">03</span><div><h4>Des threads partagent des données</h4><p>Sans protection : data race et données perdues.</p><div class="chips"><a class="chip" href="chapitre3.html#s1">Pourquoi synchroniser</a></div></div></div>
+    <div class="fnode reveal" style="--i:1"><span class="fn">03</span><div><h4>On les protège avec les bons outils</h4><div class="chips"><a class="chip y" href="chapitre3.html#s2">Mutex</a><a class="chip y" href="chapitre3.html#s3">Sémaphore</a><a class="chip y" href="chapitre3.html#s4">Variable de condition</a><a class="chip y" href="chapitre3.html#s5">Atomique</a></div></div></div>
+    <div class="fnode reveal" style="--i:2"><span class="fn">03</span><div><h4>Les verrous créent des blocages</h4><div class="chips"><a class="chip bad" href="chapitre3.html#s25">Interblocage</a><a class="chip bad" href="chapitre3.html#s25">Inversion de priorité</a></div></div></div>
+    <div class="fnode reveal" style="--i:3"><span class="fn">04</span><div><h4>On comprend l'interblocage</h4><div class="chips"><a class="chip" href="chapitre4.html#intro">Deadlock / famine / livelock</a><a class="chip" href="chapitre4.html#coffman">Conditions de Coffman</a></div></div></div>
+    <div class="fnode reveal" style="--i:4"><span class="fn">04</span><div><h4>On le détecte</h4><div class="chips"><a class="chip" href="chapitre4.html#detection">Graphe d'allocation</a></div></div></div>
+    <div class="fnode reveal" style="--i:5"><span class="fn">04</span><div><h4>On le prévient</h4><div class="chips"><a class="chip ok" href="chapitre4.html#ordre">Ordre global</a><a class="chip ok" href="chapitre4.html#trylock">trylock</a><a class="chip ok" href="chapitre4.html#timedlock">timedlock</a></div></div></div>
+  </div>
+</section>
+
+<section class="sec" id="exemples">
+  <div class="sec-head">
+    <span class="sec-num">Pratique</span>
+    <h2>Les programmes C</h2>
+    <p class="lead">Les exemples des cours (y compris ceux marqués « voir la séance de cours ») sont prêts à compiler dans le dossier <code>exemples_C/</code>.</p>
+  </div>
+  <div class="grid g2">
+<pre class="code reveal" data-title="chapitre 3">
+cd exemples_C/chapitre3 && make
+./01_data_race
+./02_mutex
+./03_interblocage          # puis : ./03_interblocage ordre
+./04_semaphore
+./05_producteur_consommateur
+./06_atomique
+</pre>
+<pre class="code reveal" data-title="chapitre 4">
+cd exemples_C/chapitre4 && make
+./07_interblocage_mutex
+./08_interblocage_semaphores
+./09_interblocage_indirect
+./10_ordre_acquisition
+./11_trylock
+./12_timedlock
+</pre>
+  </div>
+  <div class="callout info reveal"><span class="ct">Bon à savoir</span><p>Les programmes qui se figent (interblocage) sont surveillés par le <code>main</code> : au bout de quelques secondes, il affiche le diagnostic et quitte au lieu de bloquer ton terminal.</p></div>
+  <footer class="foot"><span>Programmation temps réel — schémas animés</span><span>Fonctionne hors ligne · thème clair / sombre</span></footer>
+</section>
+
+</div></main>
+
+<aside class="rail" aria-label="Sur cette page">
+  <div class="rail-box"><div class="rail-t">Sur cette page</div><div id="rail-sec" style="font:700 14px var(--display);margin-bottom:10px"></div><ul class="rail-toc" id="rail-toc"></ul></div>
+  <div class="rail-box"><div class="rail-links"><a href="chapitre3.html">Chapitre 3 <span>→</span></a><a href="chapitre4.html">Chapitre 4 <span>→</span></a></div></div>
+</aside>
+</div>
+
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+  const s = PTR.store;
+  [['ch3','p3','m3',10],['ch4','p4','m4',12]].forEach(([k,p,m,def]) => {
+    const seen = (s.get('seen:'+k, []) || []).length, total = s.get('total:'+k, def) || def;
+    document.getElementById(p).style.width = Math.min(100, 100*seen/total) + '%';
+    document.getElementById(m).textContent = seen + ' / ' + total + ' sections vues';
+  });
+})();
+</script>
+</body>
+</html>

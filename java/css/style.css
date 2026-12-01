@@ -539,7 +539,7 @@ td+td,th+th{border-left:1.5px solid var(--line-soft)}
 .arr-h{fill:var(--ink)}
 
 /* ---------- Scène : flow (étapes reliées) ---------- */
-.fl-track{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:0;min-height:100%}
+.fl-track{display:flex;align-items:center;justify-content:safe center;flex-wrap:nowrap;gap:0;min-height:100%}
 .fl-v .fl-track{flex-direction:column}
 .fl-h .fl-track{overflow-x:auto;padding:6px 2px}
 .fl-node{flex:0 0 auto;display:grid;gap:2px;text-align:center;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--sh-sm);opacity:.42;transition:opacity .3s,transform .3s,background .3s,box-shadow .3s;max-width:100%}
@@ -556,7 +556,7 @@ td+td,th+th{border-left:1.5px solid var(--line-soft)}
 .fl-node.on{opacity:1;background:var(--yellow);color:#121212;transform:scale(1.04);box-shadow:var(--sh)}
 .fl-node.on span{color:#3a3a3a}
 .fl-arrow{position:relative;flex:0 0 auto;background:var(--line);opacity:.35}
-.fl-h .fl-arrow{width:44px;height:2px;margin:0 6px}
+.fl-h .fl-arrow{width:var(--aw,44px);height:2px;margin:0 6px}
 .fl-v .fl-arrow{width:2px;height:30px;margin:6px 0}
 .fl-arrow::after{content:"";position:absolute;border:6px solid transparent}
 .fl-h .fl-arrow::after{right:-3px;top:-5px;border-left:8px solid var(--line);border-right:0}
@@ -571,6 +571,15 @@ td+td,th+th{border-left:1.5px solid var(--line-soft)}
 .fl-v .fl-arrow.go .fl-dot{animation:doty .7s ease-in-out forwards}
 @keyframes dotx{0%{left:0;opacity:1}85%{opacity:1}100%{left:calc(100% - 12px);opacity:0}}
 @keyframes doty{0%{top:0;opacity:1}85%{opacity:1}100%{top:calc(100% - 12px);opacity:0}}
+/* Flow horizontal trop large pour sa zone : widgets.js ajoute .fl-fold → même rendu vertical
+   que sur écran étroit (sinon les premières étapes étaient coupées et inaccessibles). */
+.fl-h.fl-fold .fl-track{flex-direction:column}
+.fl-h.fl-fold .fl-node{width:min(100%,380px);max-width:none}
+.fl-h.fl-fold .fl-arrow{width:2px;height:30px;margin:6px 0}
+.fl-h.fl-fold .fl-arrow::after{right:auto;top:auto;bottom:-3px;left:-5px;border:6px solid transparent;border-top:8px solid var(--line);border-bottom:0}
+.fl-h.fl-fold .fl-arrow em{bottom:auto;left:12px;top:50%;transform:translateY(-50%)}
+.fl-h.fl-fold .fl-dot{left:-5px;top:0}
+.fl-h.fl-fold .fl-arrow.go .fl-dot{animation-name:doty}
 @container (max-width:780px){
   .fl-h .fl-track{flex-direction:column}
   .fl-h .fl-node{width:min(100%,380px);max-width:none}
@@ -887,3 +896,15 @@ td+td,th+th{border-left:1.5px solid var(--line-soft)}
 
 /* Liste de fichiers d'un atelier : peut passer à la ligne (ex. 6 fichiers au Ch04) */
 .pill.files{white-space:normal;max-width:100%;flex-wrap:wrap;line-height:1.4}
+
+/* Petits écrans : la barre du haut doit tenir (loupe, Brouillon, Quiz, sauvegarde, thème) */
+@media (max-width:480px){
+  .top-actions{gap:6px}
+  #focus-btn{display:none}
+  .bro-top{padding-left:10px;padding-right:10px}
+  .bro-top .bro-txt{display:none}
+}
+
+/* Lien retour vers la page des modules */
+.home-btn{display:inline-grid;place-items:center;text-decoration:none;color:var(--ink);flex:none}
+.logo svg{width:22px;height:22px}

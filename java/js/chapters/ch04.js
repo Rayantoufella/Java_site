@@ -307,7 +307,7 @@ JR.registerChapter({
         }
       `}
       ${O`
-        $ javac Voiture.java VehiculePrioritaire.java
+        $ javac Voiture.java VehiculePrioritaire.java TestVehicule.java
         $ java TestVehicule
       `}
     `,
@@ -481,7 +481,7 @@ JR.registerChapter({
         <tr><td>But</td><td>ajouter une variante</td><td>spécialiser un comportement</td></tr>
         <tr><td>Nom</td><td>identique</td><td>identique</td></tr>
         <tr><td>Paramètres</td><td><strong>différents</strong></td><td><strong>identiques</strong></td></tr>
-        <tr><td>Type de retour</td><td>libre</td><td>le même (ou un sous-type)</td></tr>
+        <tr><td>Type de retour</td><td>libre</td><td><strong>identique</strong></td></tr>
         <tr><td>Dans la fille</td><td>nouvelle méthode en plus</td><td>version mère masquée</td></tr>
         <tr><td>Annotation</td><td>aucune</td><td><code>@Override</code> conseillé</td></tr>
       </table></div>
@@ -631,19 +631,34 @@ JR.registerChapter({
         titre: 've.demarre() : la fille, puis la mère',
         sous: 'L\'objet contient les attributs des deux niveaux. La pile montre les deux appels.',
         code: H`
+          public class Voiture {
+              private boolean estDemarree;
+              public void demarre() {
+                  estDemarree = true;
+              }
+          }
+          public class VoitureElectrique extends Voiture {
+              private boolean disjoncteur;
+              @Override
+              public void demarre() {
+                  disjoncteur = true;
+                  super.demarre();
+              }
+          }
+          // dans main :
           VoitureElectrique ve = new VoitureElectrique();
           ve.demarre();
         `,
         steps: [
-          { l: 1, pile: { main: [['ve', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'false'], ['disjoncteur', 'false']] }],
+          { l: 16, pile: { main: [['ve', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'false'], ['disjoncteur', 'false']] }],
             note: H`L'objet est créé avec les attributs hérités (<code>estDemarree</code>) et ajoutés (<code>disjoncteur</code>).` },
-          { l: 2, pile: { main: [['ve', '@1']], 'demarre() de VoitureElectrique': [['this', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'false'], ['disjoncteur', 'false']] }],
+          { l: [17, 10], pile: { main: [['ve', '@1']], 'demarre() de VoitureElectrique': [['this', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'false'], ['disjoncteur', 'false']] }],
             note: H`L'appel entre dans la version <strong>redéfinie</strong> : celle de <code>VoitureElectrique</code>.` },
-          { l: [3, 4], pile: { main: [['ve', '@1']], 'demarre() de VoitureElectrique': [['this', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'false'], ['disjoncteur', 'true']] }],
-            note: H`<code>disjoncteur = true;</code> puis on prépare l'appel à la mère.` },
-          { l: 5, pile: { main: [['ve', '@1']], 'demarre() de VoitureElectrique': [['this', '@1']], 'demarre() de Voiture': [['this', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'true'], ['disjoncteur', 'true']] }],
+          { l: 11, pile: { main: [['ve', '@1']], 'demarre() de VoitureElectrique': [['this', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'false'], ['disjoncteur', 'true']] }],
+            note: H`<code>disjoncteur = true;</code> : la partie ajoutée par la fille.` },
+          { l: [12, 4], pile: { main: [['ve', '@1']], 'demarre() de VoitureElectrique': [['this', '@1']], 'demarre() de Voiture': [['this', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'true'], ['disjoncteur', 'true']] }],
             note: H`<code>super.demarre()</code> ouvre un deuxième appel : la mère travaille sur le <strong>même objet</strong> <code>@1</code>.` },
-          { l: 6, pile: { main: [['ve', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'true'], ['disjoncteur', 'true']] }],
+          { l: 17, pile: { main: [['ve', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [['estDemarree', 'true'], ['disjoncteur', 'true']] }],
             note: H`Les deux méthodes sont revenues. L'objet est complètement démarré.` }
         ]
       })}
@@ -940,7 +955,7 @@ JR.registerChapter({
     tp: H`
       <p><strong>TP3 ex.2</strong> : plusieurs classes filles auront deux constructeurs. Vérifie à chaque
       fois quel constructeur de la mère est appelé.</p>
-      <p><strong>À observer :</strong> l'erreur « constructor cannot be applied » quand <code>super()</code>
+      <p><strong>À observer :</strong> l'erreur « constructor … cannot be applied to given types » quand <code>super()</code>
       ne trouve pas de constructeur sans paramètre.</p>
     `,
 
@@ -985,7 +1000,8 @@ JR.registerChapter({
         }
       `}
       <p>Sans redéfinition, <code>toString()</code> renvoie une chaîne du genre
-      <code>Voiture@1b6d3586</code> : le nom de la classe, un <code>@</code>, puis un numéro.</p>
+      <code>Voiture@1b6d3586</code> : le nom de la classe (<code>getClass().getName()</code>), un <code>@</code>,
+      puis un numéro propre à l'objet (son <code>hashCode()</code>, écrit en hexadécimal = base 16).</p>
       ${J`
         Voiture maVoiture = new Voiture(5);
         System.out.println(maVoiture);   // Voiture@1b6d3586 (le numéro varie)
@@ -1164,7 +1180,7 @@ JR.registerChapter({
         steps: [
           { l: 1, pile: { main: [['pompier', '@1']] }, tas: [{ id: '1', type: 'VehiculePrioritaire', champs: [['estDemarree', 'false'], ['codeVoiture', '1234']] }],
             note: H`L'objet possède l'attribut hérité <code>estDemarree</code> et l'attribut ajouté <code>codeVoiture</code>.` },
-          { l: 2, pile: { main: [['pompier', '@1']], 'demarre(int code) de VehiculePrioritaire': [['this', '@1'], ['code', '1234']] }, tas: [{ id: '1', type: 'VehiculePrioritaire', champs: [['estDemarree', 'false'], ['codeVoiture', '1234']] }],
+          { l: [2, 5], pile: { main: [['pompier', '@1']], 'demarre(int code) de VehiculePrioritaire': [['this', '@1'], ['code', '1234']] }, tas: [{ id: '1', type: 'VehiculePrioritaire', champs: [['estDemarree', 'false'], ['codeVoiture', '1234']] }],
             note: H`C'est le <code>demarre(int)</code> public de la fille qui est appelé, pas le <code>demarre()</code> protégé.` },
           { l: 6, pile: { main: [['pompier', '@1']], 'demarre(int code) de VehiculePrioritaire': [['this', '@1'], ['code', '1234']] }, tas: [{ id: '1', type: 'VehiculePrioritaire', champs: [['estDemarree', 'false'], ['codeVoiture', '1234']] }],
             note: H`Le code fourni correspond au code de la voiture : on peut continuer.` },
@@ -1206,9 +1222,9 @@ JR.registerChapter({
         Il faut une méthode de la mère (getter ou méthode protégée).</p>`)}
       ${EX(H`<p>Tous tes fichiers sont dans le même dossier. <code>pompier.demarre()</code> (méthode <code>protected</code>)
         compile-t-il depuis <code>main</code> ?</p>`,
-        H`<p>Non. Si la classe de test est dans le <strong>même paquet</strong> que <code>Voiture</code>,
-        <code>protected</code> autorise l'appel. L'erreur n'arrive que depuis un autre paquet et hors
-        sous-classe.</p>`)}
+        H`<p><strong>Oui.</strong> Tous les fichiers d'un même dossier sont dans le <strong>même paquet</strong>,
+        et <code>protected</code> autorise aussi le même paquet. L'erreur du cours n'arrive que depuis une classe
+        d'un <strong>autre paquet</strong> qui n'est pas une sous-classe (chapitre 6).</p>`)}
     `,
 
     prerequis: H`<p><a href="#ch03-12">3.12</a> — encapsulation ; <a href="#ch04-06">4.6</a> — <code>super</code>.</p>`
@@ -1279,9 +1295,9 @@ JR.registerChapter({
         noeuds: [
           { t: 'final sur une méthode', s: 'incrementer()', kind: 'file', note: H`La méthode existe normalement et reste utilisable.` },
           { t: 'Une fille essaie', s: '@Override incrementer()', via: 'redéfinition', kind: 'tool', note: H`La fille voudrait remplacer le comportement.` },
-          { t: 'Erreur de compilation', s: 'cannot override final method', via: 'refus', kind: 'out', note: H`Le compilateur arrête tout de suite : rien n'est exécuté.` },
+          { t: 'Erreur de compilation', s: 'cannot override… overridden method is final', via: 'refus', kind: 'out', note: H`Le compilateur arrête tout de suite : rien n'est exécuté.` },
           { t: 'final sur une classe', s: 'Compteur', via: 'autre verrou', kind: 'file', note: H`La classe reste utilisable avec <code>new</code>.` },
-          { t: 'extends refusé', s: 'cannot inherit from final class', via: 'refus', kind: 'out', note: H`Aucune sous-classe possible. <code>String</code> suit cette règle.` }
+          { t: 'extends refusé', s: 'cannot inherit from final Compteur', via: 'refus', kind: 'out', note: H`Aucune sous-classe possible. <code>String</code> suit cette règle.` }
         ]
       })}
     `,
