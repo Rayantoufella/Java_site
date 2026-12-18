@@ -404,6 +404,49 @@ JR.registerChapter({
           { t: 'Un objet Ambulance', s: 'demarre() + allumeGyrophare() + chercher()', via: 'utilise', kind: 'out', note: H`Les trois méthodes sont disponibles sur le même objet.` }
         ]
       })}
+      ${TRACE({
+        titre: 'Dans la mémoire : un seul objet Ambulance, trois niveaux',
+        sous: "L'objet contient les attributs des trois classes. Chaque appel exécute le code de la classe où la méthode est écrite.",
+        code: H`
+          public class Voiture {
+              private boolean estDemarree;
+              public void demarre() {
+                  estDemarree = true;
+              }
+          }
+          public class VehiculePrioritaire
+                  extends Voiture {
+              private boolean gyrophare;
+              public void allumeGyrophare() {
+                  gyrophare = true;
+              }
+          }
+          public class Ambulance
+                  extends VehiculePrioritaire {
+              private String malade;
+              public void chercher(String ma) {
+                  malade = ma;
+              }
+          }
+          // dans main :
+          Ambulance am = new Ambulance();
+          am.demarre();
+          am.allumeGyrophare();
+          am.chercher("Ali");
+        `,
+        steps: [
+          { l: 22, pile: { main: [['am', '@1']] }, tas: [{ id: '1', type: 'Ambulance', champs: [['estDemarree', 'false'], ['gyrophare', 'false'], ['malade', 'null']] }],
+            note: H`<code>new Ambulance()</code> crée <strong>un seul objet</strong>. Il contient les attributs des trois niveaux : <code>estDemarree</code> (de <code>Voiture</code>), <code>gyrophare</code> (de <code>VehiculePrioritaire</code>) et <code>malade</code> (d'<code>Ambulance</code>).` },
+          { l: [23, 4], pile: { main: [['am', '@1']], 'demarre() de Voiture': [['this', '@1']] }, tas: [{ id: '1', type: 'Ambulance', champs: [['estDemarree', 'true'], ['gyrophare', 'false'], ['malade', 'null']] }],
+            note: H`Java cherche <code>demarre()</code> dans <code>Ambulance</code> : absente. Il remonte : <code>VehiculePrioritaire</code>, absente. Puis <code>Voiture</code> : trouvée ! Ce code s'exécute <strong>sur l'objet ambulance</strong> (<code>this</code> = <code>@1</code>).` },
+          { l: [24, 11], pile: { main: [['am', '@1']], 'allumeGyrophare() de VehiculePrioritaire': [['this', '@1']] }, tas: [{ id: '1', type: 'Ambulance', champs: [['estDemarree', 'true'], ['gyrophare', 'true'], ['malade', 'null']] }],
+            note: H`<code>allumeGyrophare()</code> est trouvée un niveau plus haut, dans <code>VehiculePrioritaire</code>. Même objet, autre attribut mis à jour.` },
+          { l: [25, 18], pile: { main: [['am', '@1']], 'chercher() de Ambulance': [['this', '@1'], ['ma', '"Ali"']] }, tas: [{ id: '1', type: 'Ambulance', champs: [['estDemarree', 'true'], ['gyrophare', 'true'], ['malade', '"Ali"']] }],
+            note: H`<code>chercher()</code> est écrite dans <code>Ambulance</code> même : trouvée tout de suite, sans remonter.` },
+          { l: 25, pile: { main: [['am', '@1']] }, tas: [{ id: '1', type: 'Ambulance', champs: [['estDemarree', 'true'], ['gyrophare', 'true'], ['malade', '"Ali"']] }],
+            note: H`Trois méthodes venues de trois classes ont travaillé sur <strong>le même objet</strong>. L'héritage ne crée pas un objet par niveau : il empile les attributs dans un seul objet.` }
+        ]
+      })}
     `,
 
     code: H`
@@ -512,6 +555,46 @@ JR.registerChapter({
           { t: 'Redéfinition', s: 'version fille', via: 'même signature', kind: 'out', note: H`La fille remplace le comportement pour ses objets. <code>@Override</code>.` },
           { t: 'demarre(int code)', s: 'un paramètre', via: 'autre signature', kind: 'tool', note: H`La liste de paramètres diffère : c'est une méthode ajoutée.` },
           { t: 'Surcharge', s: 'version en plus', via: 'paramètres différents', kind: 'out', note: H`Les deux méthodes existent : <code>demarre()</code> et <code>demarre(int)</code>.` }
+        ]
+      })}
+      ${TRACE({
+        titre: 'À l\'exécution : quelle méthode demarre est choisie ?',
+        sous: 'Redéfinition : la version de la fille remplace. Surcharge : une version en plus, l\'ancienne reste.',
+        code: H`
+          public class Voiture {
+              public void demarre() {
+                  System.out.println("Voiture : démarrage");
+              }
+          }
+          public class VoitureElectrique extends Voiture {
+              @Override
+              public void demarre() {
+                  System.out.println("VoitureElectrique : disjoncteur");
+              }
+          }
+          public class VehiculePrioritaire extends Voiture {
+              public void demarre(int code) {
+                  System.out.println("Code : " + code);
+              }
+          }
+          // dans main :
+          VoitureElectrique ve = new VoitureElectrique();
+          VehiculePrioritaire vp = new VehiculePrioritaire();
+          ve.demarre();
+          vp.demarre();
+          vp.demarre(1234);
+        `,
+        steps: [
+          { l: [18, 19], pile: { main: [['ve', '@1'], ['vp', '@2']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [] }, { id: '2', type: 'VehiculePrioritaire', champs: [] }],
+            note: H`Deux objets. <code>VoitureElectrique</code> a <strong>redéfini</strong> <code>demarre()</code> ; <code>VehiculePrioritaire</code> a <strong>surchargé</strong> avec <code>demarre(int)</code>.` },
+          { l: [20, 9], pile: { main: [['ve', '@1'], ['vp', '@2']], 'demarre() de VoitureElectrique': [['this', '@1']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [] }, { id: '2', type: 'VehiculePrioritaire', champs: [] }], out: 'VoitureElectrique : disjoncteur',
+            note: H`<code>ve.demarre()</code> : la fille a une version avec la <strong>même signature</strong>. C'est elle qui s'exécute ; celle de <code>Voiture</code> est masquée.` },
+          { l: [21, 3], pile: { main: [['ve', '@1'], ['vp', '@2']], 'demarre() de Voiture': [['this', '@2']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [] }, { id: '2', type: 'VehiculePrioritaire', champs: [] }], out: 'Voiture : démarrage',
+            note: H`<code>vp.demarre()</code> sans argument : <code>VehiculePrioritaire</code> n'a pas de <code>demarre()</code> sans paramètre. Java remonte et exécute celle de <code>Voiture</code>. La surcharge n'a <strong>rien remplacé</strong>.` },
+          { l: [22, 14], pile: { main: [['ve', '@1'], ['vp', '@2']], 'demarre(int code) de VehiculePrioritaire': [['this', '@2'], ['code', '1234']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [] }, { id: '2', type: 'VehiculePrioritaire', champs: [] }], out: 'Code : 1234',
+            note: H`<code>vp.demarre(1234)</code> : un argument <code>int</code>, donc Java choisit <code>demarre(int code)</code>. Le choix se fait avec <strong>le nombre et le type des arguments</strong>.` },
+          { l: 22, pile: { main: [['ve', '@1'], ['vp', '@2']] }, tas: [{ id: '1', type: 'VoitureElectrique', champs: [] }, { id: '2', type: 'VehiculePrioritaire', champs: [] }],
+            note: H`Bilan, comme dans le cours : <code>vp</code> possède <strong>deux</strong> méthodes <code>demarre</code>, <code>ve</code> n'en possède qu'<strong>une</strong> (la sienne a remplacé celle de la mère).` }
         ]
       })}
     `,
@@ -666,17 +749,45 @@ JR.registerChapter({
 
     code: H`
       ${J`
+        public class Voiture {
+            private boolean estDemarree;
+
+            public void demarre() {
+                estDemarree = true;
+            }
+            public boolean estDemarree() {          // sélecteur
+                return estDemarree;
+            }
+        }
+
+        public class VoitureElectrique extends Voiture {
+            private boolean disjoncteur;
+
+            @Override
+            public void demarre() {
+                disjoncteur = true;
+                super.demarre();                    // la version de Voiture
+            }
+            public boolean disjoncteurActif() {     // sélecteur
+                return disjoncteur;
+            }
+        }
+
         public class TestDemarrage {
             public static void main(String[] argv) {
                 VoitureElectrique ve = new VoitureElectrique();
                 ve.demarre();
-                System.out.println(ve.estDemarree());   // true
-                System.out.println(ve.disjoncteurActif()); // true
+                System.out.println(ve.estDemarree());       // hérité de Voiture
+                System.out.println(ve.disjoncteurActif());
             }
         }
       `}
-      <p>Les sélecteurs <code>estDemarree()</code> et <code>disjoncteurActif()</code> sont supposés exister.
-      Le point clé : un seul objet, deux méthodes, deux attributs mis à jour.</p>
+      ${O`
+        true
+        true
+      `}
+      <p>Un seul objet, deux méthodes <code>demarre()</code> exécutées, deux attributs mis à jour.
+      Enlève <code>super.demarre();</code> : la première ligne devient <code>false</code>.</p>
     `,
 
     tp: H`
@@ -850,6 +961,41 @@ JR.registerChapter({
         H`<p><code>super()</code> doit être la <strong>première instruction</strong>.
         Et même avec Java 25+, c'est refusé : <code>demarre()</code> utilise l'objet alors que sa partie mère
         n'est pas encore construite. Il faut placer <code>super();</code> avant.</p>`)}
+      ${EX(H`<p><strong>Type examen.</strong> Que s'affiche-t-il ?</p>${J`
+          class Lampe {
+              protected int watts;
+              public Lampe(int w) {
+                  watts = w;
+                  System.out.println("Lampe " + watts);
+              }
+              public void allumer() {
+                  System.out.println("Lampe allumée");
+              }
+          }
+          class LampeLED extends Lampe {
+              public LampeLED() {
+                  super(5);
+                  System.out.println("LED");
+              }
+              @Override
+              public void allumer() {
+                  super.allumer();
+                  System.out.println("LED allumée, " + watts + " W");
+              }
+          }
+          // dans main :
+          LampeLED l = new LampeLED();
+          l.allumer();
+        `}`,
+        H`${O`
+          Lampe 5
+          LED
+          Lampe allumée
+          LED allumée, 5 W
+        `}<p><code>new LampeLED()</code> : <code>super(5)</code> construit d'abord la partie <code>Lampe</code> (« Lampe 5 »),
+        puis la fille finit (« LED »). <code>l.allumer()</code> exécute la version <strong>redéfinie</strong>, qui
+        commence par <code>super.allumer()</code> (« Lampe allumée »), puis ajoute sa ligne. <code>watts</code> est
+        <code>protected</code> : la fille peut le lire.</p>`)}
       ${EX(H`<p>Un constructeur fils n'écrit ni <code>super(...)</code> ni <code>this(...)</code>. Que fait Java ?</p>`,
         H`<p>Il insère <code>super();</code> tout seul. Si la mère n'a pas de constructeur sans paramètre,
         la compilation échoue.</p>`)}
@@ -927,6 +1073,30 @@ JR.registerChapter({
           { t: 'Java en ajoute un', s: 'Classe() { super(); }', via: 'implicitement', kind: 'tool', note: H`Sans paramètre, il initialise les attributs et appelle la mère.` },
           { t: 'Un constructeur est écrit', s: 'même avec des paramètres', via: 'ensuite', kind: 'tool', note: H`Le constructeur par défaut n'est plus généré.` },
           { t: 'La fille appelle super()', s: 'aucun Livre()', via: 'erreur', kind: 'out', note: H`Le compilateur refuse : il faut <code>super(...)</code> avec les bons arguments.` }
+        ]
+      })}
+      ${TRACE({
+        titre: 'new Livre() : le constructeur que Java a ajouté',
+        sous: 'Aucun constructeur écrit : Java en fournit un, sans paramètre, qui appelle super().',
+        code: H`
+          public class Livre {
+              private String titre;
+              private int nbPages;
+              // aucun constructeur écrit. Java ajoute :
+              // public Livre() { super(); }
+          }
+          // dans main :
+          Livre l = new Livre();
+        `,
+        steps: [
+          { l: 8, pile: { main: [['l', '?']] }, tas: [{ id: '1', type: 'Livre', champs: [['titre', 'null'], ['nbPages', '0']] }],
+            note: H`<code>new</code> réserve l'objet dans le tas. Les attributs reçoivent tout de suite leur <strong>valeur par défaut</strong> : <code>null</code> pour un objet, <code>0</code> pour un <code>int</code>.` },
+          { l: [8, 5], pile: { main: [['l', '?']], 'Livre() ajouté par Java': [['this', '@1']] }, tas: [{ id: '1', type: 'Livre', champs: [['titre', 'null'], ['nbPages', '0']] }],
+            note: H`Java appelle le constructeur <strong>par défaut</strong>. Tu ne l'as pas écrit : le compilateur l'a ajouté parce que la classe n'en a <strong>aucun</strong>.` },
+          { l: 5, pile: { main: [['l', '?']], 'Livre() ajouté par Java': [['this', '@1']], 'Object()': [['this', '@1']] }, tas: [{ id: '1', type: 'Livre', champs: [['titre', 'null'], ['nbPages', '0']] }],
+            note: H`Il contient seulement <code>super()</code> : on remonte à la mère, ici <code>Object</code>. Son constructeur ne fait rien de visible.` },
+          { l: 8, pile: { main: [['l', '@1']] }, tas: [{ id: '1', type: 'Livre', champs: [['titre', 'null'], ['nbPages', '0']] }],
+            note: H`Les constructeurs sont revenus, <code>l</code> reçoit la référence. Le livre existe, mais ses attributs sont « vides ». Si tu écris <code>Livre(String titre)</code>, ce constructeur sans paramètre <strong>disparaît</strong>.` }
         ]
       })}
     `,
@@ -1043,6 +1213,37 @@ JR.registerChapter({
           { t: 'Puissance:5', s: 'texte lisible', via: 'affiche', kind: 'out', note: H`Le même appel affiche maintenant les données choisies.` }
         ]
       })}
+      ${TRACE({
+        titre: 'println(maVoiture) : qui appelle toString() ?',
+        sous: 'println reçoit une référence. Il demande une chaîne à l\'objet, puis l\'affiche.',
+        code: H`
+          public class Voiture {
+              private int puissance;
+              public Voiture(int p) {
+                  puissance = p;
+              }
+              @Override
+              public String toString() {
+                  return "Puissance:" + puissance;
+              }
+          }
+          // dans main :
+          Voiture maVoiture = new Voiture(5);
+          System.out.println(maVoiture);
+        `,
+        steps: [
+          { l: 12, pile: { main: [['maVoiture', '@1']] }, tas: [{ id: '1', type: 'Voiture', champs: [['puissance', '5']] }],
+            note: H`Un objet <code>Voiture</code> avec <code>puissance = 5</code>. <code>maVoiture</code> contient sa référence.` },
+          { l: 13, pile: { main: [['maVoiture', '@1']], 'println(Object x)': [['x', '@1']] }, tas: [{ id: '1', type: 'Voiture', champs: [['puissance', '5']] }],
+            note: H`<code>println</code> reçoit une <strong>copie de la référence</strong>. Il ne connaît pas la classe <code>Voiture</code> : il sait seulement que tout objet possède <code>toString()</code> (hérité d'<code>Object</code>).` },
+          { l: [13, 8], pile: { main: [['maVoiture', '@1']], 'println(Object x)': [['x', '@1']], 'toString() de Voiture': [['this', '@1']] }, tas: [{ id: '1', type: 'Voiture', champs: [['puissance', '5']] }],
+            note: H`Java cherche <code>toString()</code> en partant de la classe de l'objet : <code>Voiture</code> l'a redéfinie, c'est elle qui s'exécute. Elle renvoie <code>"Puissance:5"</code>.` },
+          { l: 13, pile: { main: [['maVoiture', '@1']], 'println(Object x)': [['x', '@1']] }, tas: [{ id: '1', type: 'Voiture', champs: [['puissance', '5']] }], out: 'Puissance:5',
+            note: H`<code>println</code> récupère la chaîne et l'affiche.` },
+          { l: 13, pile: { main: [['maVoiture', '@1']] }, tas: [{ id: '1', type: 'Voiture', champs: [['puissance', '5']] }],
+            note: H`Expérience : supprime le <code>toString()</code> de <code>Voiture</code>. À l'étape 3, Java remonte jusqu'à <code>Object</code>, et l'affichage devient <code>Voiture@1b6d3586</code> (nom de la classe + @ + numéro).` }
+        ]
+      })}
     `,
 
     code: H`
@@ -1138,6 +1339,10 @@ JR.registerChapter({
 
         public class VehiculePrioritaire extends Voiture {
             private int codeVoiture;
+
+            public VehiculePrioritaire(int code) {
+                codeVoiture = code;           // super() implicite : Voiture() existe
+            }
 
             public void demarre(int code) {
                 if (codeVoiture == code) {

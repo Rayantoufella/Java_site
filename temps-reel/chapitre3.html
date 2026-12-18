@@ -17,7 +17,7 @@
   <button class="icon-btn menu-btn" type="button" data-drawer aria-label="Ouvrir le sommaire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a class="icon-btn home-btn" href="../index.html" aria-label="Retour aux modules" title="Retour aux modules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
   <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/><path d="M12 13.5V9.5M12 13.5l2.8 1.8"/></svg></span><span><b>Temps réel</b><small>schémas animés</small></span></a>
-  <nav class="toptabs" aria-label="Chapitres"><a href="index.html">Accueil</a><a class="on" href="chapitre3.html" aria-current="page"><span>03</span>Synchronisation</a><a href="chapitre4.html"><span>04</span>Interblocage</a></nav>
+  <nav class="toptabs" aria-label="Chapitres"><a href="index.html">Accueil</a><a href="chapitre1.html"><span>01</span>Temps réel</a><a href="chapitre2.html"><span>02</span>Threads</a><a class="on" href="chapitre3.html" aria-current="page"><span>03</span>Synchronisation</a><a href="chapitre4.html"><span>04</span>Interblocage</a><a href="chapitre5.html"><span>05</span>Ordonnancement</a></nav>
   <div class="top-actions">
     <a class="btn sm pink" href="#quiz">Quiz</a>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Basculer clair / sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
@@ -31,6 +31,8 @@
   <div class="nav-group">
     <div class="nav-label">Cours</div>
     <a class="nav-chap" href="index.html"><span class="nc">⌂</span>Accueil</a>
+    <a class="nav-chap" href="chapitre1.html"><span class="nc">01</span>Temps réel</a>
+    <a class="nav-chap" href="chapitre2.html"><span class="nc">02</span>Processus &amp; threads</a>
     <a class="nav-chap on" href="chapitre3.html" aria-current="page"><span class="nc">03</span>Synchronisation</a>
     <div class="nav-prog" title="Sections vues"><i></i></div>
     <ol class="toc">
@@ -46,6 +48,7 @@
       <li><a href="#quiz"><span class="tn">08</span>Quiz</a></li>
     </ol>
     <a class="nav-chap" href="chapitre4.html" style="margin-top:10px"><span class="nc">04</span>Interblocage</a>
+    <a class="nav-chap" href="chapitre5.html"><span class="nc">05</span>Ordonnancement</a>
   </div>
   <div class="nav-foot">Survole un schéma puis <kbd>←</kbd> <kbd>→</kbd> pour avancer, <kbd>Espace</kbd> pour lancer la lecture.</div>
 </nav>
@@ -59,9 +62,9 @@
     <h1>Mécanismes et outils de <mark>synchronisation</mark></h1>
     <p class="lead">Mutex, sémaphores, variables de condition et opérations atomiques : à quoi sert chaque outil, comment il fonctionne pas à pas, et quels pièges il cache.</p>
     <div class="meta">
-      <span class="pill"><b>10</b> schémas animés</span>
+      <span class="pill"><b>9</b> schémas animés</span>
       <span class="pill"><b>2</b> labos</span>
-      <span class="pill"><b>8</b> questions</span>
+      <span class="pill"><b>12</b> questions</span>
       <span class="pill">~<b>30</b> min</span>
     </div>
     <div class="btns">
@@ -299,52 +302,19 @@ traiter(valeur_locale);         // hors section critique
     <div class="card c-purple reveal"><span class="kicker">Famine</span><p>Un thread perd toujours la course au mutex et attend encore et encore.</p></div>
   </div>
 
-  <h3 class="h3"><span class="sn">2.5</span>Comment naît un interblocage</h3>
-  <figure class="demo" id="d-dead">
-    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Deux threads, deux mutex, ordre inversé</b><small>T1 prend A puis B ; T2 prend B puis A.</small></div></figcaption>
-    <div class="demo-body">
-      <div class="stage auto"><svg class="dsvg" id="g-dead" role="img" aria-label="Graphe d'attente entre T1, T2, A et B"></svg></div>
-      <div class="extras">
-<pre class="code" data-title="thread T1">
-pthread_mutex_lock(&A);     ⟦t1-1⟧
-pthread_mutex_lock(&B);     ⟦t1-2⟧
-/* travail avec A et B */
-pthread_mutex_unlock(&B);
-pthread_mutex_unlock(&A);
-</pre>
-<pre class="code" data-title="thread T2 (ordre inversé)">
-pthread_mutex_lock(&B);     ⟦t2-1⟧
-pthread_mutex_lock(&A);     ⟦t2-2⟧
-/* travail avec A et B */
-pthread_mutex_unlock(&A);
-pthread_mutex_unlock(&B);
-</pre>
-      </div>
-    </div>
-  </figure>
   <a class="card hover c-pink reveal" href="chapitre4.html" style="display:block;text-decoration:none;color:inherit">
     <span class="kicker">Suite au chapitre 4</span>
     <h4>Interblocage : détection et prévention →</h4>
     <p>Les 4 conditions de Coffman, le graphe d'allocation des ressources, et les solutions : ordre global, <code>trylock</code> et <code>timedlock</code>.</p>
   </a>
 
-  <h3 class="h3"><span class="sn">2.5 · suite</span>Inversion de priorité</h3>
-  <p>Trois tâches de priorités <b>H</b> (haute) &gt; <b>M</b> (moyenne) &gt; <b>L</b> (basse). L et H partagent un mutex ; M ne l'utilise pas du tout… et c'est pourtant M qui retarde H.</p>
+  <h3 class="h3"><span class="sn">2.5</span>Inversion de priorité</h3>
+  <p>Le cours la définit ainsi : <b>un thread prioritaire peut attendre un mutex détenu par un thread moins prioritaire</b>. Le thread important est donc ralenti par un thread moins important.</p>
   <figure class="demo" id="d-inv">
-    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Sans protocole : H est retardée par M</b><small>Chronogramme : une colonne = une unité de temps.</small></div></figcaption>
-    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
-  </figure>
-  <figure class="demo" id="d-inh">
-    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Avec héritage de priorité</b> <small>Complément : la parade standard.</small></div></figcaption>
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>H (haute priorité) attend le mutex de L (basse priorité)</b><small>Chronogramme : une colonne = une unité de temps.</small></div></figcaption>
     <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
   </figure>
   <div class="glegend"><span><i style="background:var(--t1)"></i>s'exécute</span><span><i style="background:repeating-linear-gradient(45deg,var(--red) 0 4px,var(--red-soft) 4px 8px)"></i>bloquée sur le mutex</span><span><i style="border-style:dashed"></i>prête, pas élue</span><span>🔒 lock · 🔓 unlock</span></div>
-<pre class="code reveal" data-title="activer l'héritage de priorité (POSIX)" style="margin-top:16px">
-pthread_mutexattr_t attr;
-pthread_mutexattr_init(&attr);
-pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT);
-pthread_mutex_init(&mutex, &attr);
-</pre>
   <div class="callout retenir reveal"><span class="ct">À retenir</span><p>En temps réel, il ne suffit pas que « ça marche ». Il faut savoir <b>combien de temps au maximum</b> un thread peut rester bloqué : le temps de blocage maximal.</p></div>
 </section>
 
@@ -390,7 +360,7 @@ sem_post(&sem);        // +1         ⟦s3⟧
     <div class="card reveal"><span class="kicker">Sémaphore</span><p><b>Pas de détenteur</b> : n'importe quel thread peut faire <code>sem_post()</code>. Il compte <b>N</b> autorisations. Ce n'est <b>pas</b> « un mutex avec une autre syntaxe ».</p></div>
   </div>
   <div class="callout retenir reveal"><span class="ct">À retenir</span><p>Le sémaphore sert à <b>gérer un nombre limité de ressources</b> (pool de connexions, places dans un tampon…) ou à <b>signaler</b> qu'un événement a eu lieu.</p></div>
-  <div class="callout info reveal"><span class="ct">À l'oral · cours 3.3</span><p>Le support montre un sémaphore qui limite l'accès à <b>deux ressources</b> puis renvoie à la séance de cours. Avec trois threads, le troisième attend dans <code>sem_wait()</code> : le compteur est tombé à 0. Quand un thread termine, il fait <code>sem_post()</code> et le troisième entre. Celui qui rend l'autorisation <b>n'est pas obligé d'être celui qui l'a prise</b> : c'est toute la différence avec un mutex. Le programme <code>04_semaphore.c</code> reproduit ce scénario.</p></div>
+  <div class="callout info reveal"><span class="ct">Exemple du cours · 3.3</span><p>Un sémaphore initialisé à <b>2</b> limite l'accès à <b>deux ressources</b>. Avec trois threads, le troisième attend dans <code>sem_wait()</code> : le compteur est tombé à 0. Quand un thread termine, il fait <code>sem_post()</code> et le troisième entre. Celui qui rend l'autorisation <b>n'est pas obligé d'être celui qui l'a prise</b> : c'est toute la différence avec un mutex. Le programme <code>04_semaphore.c</code> reproduit ce scénario.</p></div>
 </section>
 
 <!-- ============================ 4. VARIABLES DE CONDITION ============================ -->
@@ -524,7 +494,7 @@ int v = atomic_load(&compteur);          ⟦a3⟧
     <div class="card c-green reveal"><span class="kicker">Bon usage</span><p>Un compteur, un indicateur d'état, <b>une</b> variable simple.</p></div>
     <div class="card c-red reveal"><span class="kicker">Ne garantit pas</span><p>Un temps d'exécution maximal · l'absence de famine · le respect des échéances · la cohérence de <b>plusieurs</b> variables mises à jour ensemble.</p></div>
   </div>
-  <div class="callout danger reveal"><span class="ct">Piège</span><p>« Atomique » ne veut pas forcément dire « sans verrou » : selon le matériel, l'implémentation peut utiliser un verrou caché. En temps réel strict, il faut le vérifier (par exemple avec <code>atomic_is_lock_free()</code>) et connaître le coût dans le pire cas.</p></div>
+  <div class="callout danger reveal"><span class="ct">Piège</span><p>« Atomique » ne veut pas forcément dire « sans verrou » : selon le matériel, l'implémentation peut utiliser un verrou caché. En temps réel strict, il faut vérifier si l'opération est vraiment sans verrou et connaître son coût dans le pire cas.</p></div>
   <div class="callout info reveal"><span class="ct">Mots du cours · 5</span><p>Le support dit qu'une opération atomique est indivisible « conformément au <b>modèle mémoire du langage C</b> ». En mots simples : c'est la règle du langage qui précise ce qu'un thread peut lire pendant qu'un autre écrit. Sans cette règle, deux threads peuvent lire une valeur « à moitié écrite » : c'est une <b>data race</b>, et le programme tombe en <b>comportement indéfini</b> (le C ne garantit plus rien sur le résultat).</p></div>
 </section>
 
@@ -568,7 +538,6 @@ cd exemples_C/chapitre3 && make
 ./01_data_race                # des incrémentations perdues
 ./02_mutex                    # 200000, toujours
 ./03_interblocage             # se fige : interblocage détecté
-./03_interblocage ordre       # ordre global : OK
 ./04_semaphore                # jamais plus de 2 threads à la fois (3.3)
 ./05_producteur_consommateur  # variables de condition + while (4.4)
 ./06_atomique                 # compteur atomique = 200000 (5.2)
@@ -590,21 +559,21 @@ cd exemples_C/chapitre3 && make
   <div class="sec-head">
     <span class="sec-num">Évaluation</span>
     <h2>Quiz du chapitre 3</h2>
-    <p class="lead">8 questions corrigées et expliquées. Ton meilleur score est enregistré sur cet appareil.</p>
+    <p class="lead">12 questions corrigées et expliquées. Ton meilleur score est enregistré sur cet appareil.</p>
   </div>
   <div id="quizbox"></div>
   <nav class="nextprev">
-    <a class="np" href="index.html"><small>← Retour</small><b>Accueil</b></a>
+    <a class="np" href="chapitre2.html"><small>← Chapitre précédent</small><b>02 · Processus et threads</b></a>
     <a class="np r" href="chapitre4.html"><small>Chapitre suivant →</small><b>04 · Interblocage</b></a>
   </nav>
-  <footer class="foot"><span>Chapitre 3 — Mécanismes et outils de synchronisation</span><span>Les blocs marqués complément vont un peu au-delà du support.</span></footer>
+  <footer class="foot"><span>Chapitre 3 — Mécanismes et outils de synchronisation</span><span>Contenu conforme au support du cours.</span></footer>
 </section>
 
 </div></main>
 
 <aside class="rail" aria-label="Dans cette section">
   <div class="rail-box"><div class="rail-t">Dans cette section</div><div id="rail-sec" style="font:700 14px var(--display);margin-bottom:10px"></div><ul class="rail-toc" id="rail-toc"></ul></div>
-  <div class="rail-box"><div class="rail-t">Progression</div><div class="rail-card"><div class="big"><span data-seen>0</span><small> / <span data-total>10</span> sections</small></div><div class="bar"><i></i></div><div class="small">Meilleur quiz : <b data-best="ch3" data-of="8">—</b></div></div></div>
+  <div class="rail-box"><div class="rail-t">Progression</div><div class="rail-card"><div class="big"><span data-seen>0</span><small> / <span data-total>10</span> sections</small></div><div class="bar"><i></i></div><div class="small">Meilleur quiz : <b data-best="ch3" data-of="12">—</b></div></div></div>
   <div class="rail-box"><div class="rail-links"><a href="#revision">Cartes de révision <span>→</span></a><a href="#quiz">Quiz <span>→</span></a></div></div>
 </aside>
 </div>
@@ -647,60 +616,24 @@ Demo('d-mutex', [
   {pos:{T3:[15,80]},st:{T3:'done'},v:{mx:'libre',own:'—'},c:{mxb:'free',sc:''},hl:['m3'],txt:"T3 : <code>unlock()</code> → mutex libre. Règle d'or : <b>chaque <code>lock()</code> a son <code>unlock()</code></b>, même en cas d'erreur. Un oubli bloque tout le monde pour toujours."}
 ]);
 
-/* ---------- 2.5 interblocage ---------- */
-DLGraph(document.getElementById('g-dead'), {r:['A','B']});
-Demo('d-dead', [
-  {v:{o1:'libre',o2:'libre',s1:'',s2:''},c:{r1:'',r2:'',t1:'',t2:''},txt:"Deux threads, deux mutex. <b>T1</b> prend A puis B. <b>T2</b> prend B puis A. L'ordre est <b>inversé</b> : c'est là le piège."},
-  {v:{o1:'détenu par T1',s1:'actif'},c:{r1:'held',t1:'run'},show:{h11:1},hl:['t1-1'],txt:"T1 : <code>lock(&amp;A)</code> → A est libre, T1 le prend."},
-  {v:{o2:'détenu par T2',s2:'actif'},c:{r2:'held',t2:'run'},show:{h22:1},hl:['t2-1'],txt:"Au même moment, T2 : <code>lock(&amp;B)</code> → B est libre, T2 le prend."},
-  {v:{s1:'bloqué'},c:{t1:'blocked'},show:{w12:1},hl:['t1-2'],txt:"T1 : <code>lock(&amp;B)</code> → B est tenu par T2 → <b>T1 s'endort</b> en attendant B… <b>sans lâcher A</b>."},
-  {v:{s2:'bloqué'},c:{t2:'blocked'},show:{w21:1},hl:['t2-2'],txt:"T2 : <code>lock(&amp;A)</code> → A est tenu par T1 → <b>T2 s'endort</b> aussi… sans lâcher B."},
-  {c:{r1:'dead',r2:'dead'},show:{cyc:1},txt:"Suis les flèches : T1 → attend B → tenu par T2 → attend A → tenu par T1. C'est un <b>cycle</b> : personne ne peut avancer, <b>pour toujours</b>. Le programme ne plante pas, il se <b>fige</b>."}
-]);
-
-/* ---------- Inversion de priorité ---------- */
-const ROWS = [{id:'H',p:'haute',c:'var(--t4)'},{id:'M',p:'moy.',c:'var(--t3)'},{id:'L',p:'basse',c:'var(--t1)'}];
-Gantt('d-inv', {n:11, rows:ROWS,
-  bands:[{from:4,to:6,step:4,label:'INVERSION'}],
+/* ---------- 2.5 inversion de priorité (définition du cours) ---------- */
+Gantt('d-inv', {n:9, rows:[{id:'H',p:'haute',c:'var(--t4)'},{id:'L',p:'basse',c:'var(--t1)'}],
+  bands:[{from:3,to:4,step:3,label:'H ATTEND L'}],
   cells:[
     ['L',0,'run',1],['L',1,'run',1,'🔒'],
     ['H',2,'run',2],['L',2,'ready',2],
-    ['H',3,'blocked',3],['L',3,'run',3],
-    ['M',4,'run',4],['M',5,'run',4],['M',6,'run',4],['H',4,'blocked',4],['H',5,'blocked',4],['H',6,'blocked',4],['L',4,'ready',4],['L',5,'ready',4],['L',6,'ready',4],
-    ['L',7,'run',5,'🔓'],['H',7,'blocked',5],
-    ['H',8,'run',6,'🔒'],['H',9,'run',6],['L',8,'ready',6],['L',9,'ready',6],
-    ['L',10,'run',7]
+    ['H',3,'blocked',3],['H',4,'blocked',3],['L',3,'run',3],['L',4,'run',4,'🔓'],
+    ['H',5,'run',5,'🔒'],['H',6,'run',5],['L',5,'ready',5],['L',6,'ready',5],
+    ['L',7,'run',6],['L',8,'run',6]
   ],
   steps:[
-    {txt:"Priorités : <b>H &gt; M &gt; L</b>. H et L partagent le même mutex ; M ne l'utilise jamais. L'ordonnanceur exécute toujours la tâche prête la plus prioritaire."},
-    {txt:"t = 0–1 : seule L est prête. Elle s'exécute et <b>prend le mutex</b>."},
-    {txt:"t = 2 : H arrive. Plus prioritaire, elle <b>préempte</b> L (qui reste prête, mutex toujours en main)."},
-    {txt:"t = 3 : H demande le mutex, tenu par L → <b>H est bloquée</b>. L reprend pour finir sa section critique : normal, et court."},
-    {txt:"t = 4–6 : M arrive, plus prioritaire que L → M s'exécute ; L ne peut plus avancer, donc ne rend pas le mutex, donc <b>H attend M</b>, une tâche moins prioritaire qui n'a rien à voir ! C'est l'<b>inversion de priorité</b>."},
-    {txt:"t = 7 : M a fini. L termine enfin sa section critique et <b>rend le mutex</b>."},
-    {txt:"t = 8–9 : H obtient le mutex et s'exécute."},
-    {txt:"Bilan : H a été bloquée <b>5 unités</b> (t = 3 à 7), dont 3 à cause de M. Avec plusieurs tâches moyennes, ce retard n'est <b>pas borné</b> : échéance ratée."}
-  ]});
-Gantt('d-inh', {n:11, rows:ROWS,
-  bands:[{from:3,to:4,step:3,label:'L HÉRITE DE H',cls:'okb'}],
-  cells:[
-    ['L',0,'run',1],['L',1,'run',1,'🔒'],
-    ['H',2,'run',2],['L',2,'ready',2],
-    ['H',3,'blocked',3],['L',3,'run',3,'↑H'],
-    ['L',4,'run',4,'🔓'],['H',4,'blocked',4],['M',4,'ready',4],
-    ['H',5,'run',5,'🔒'],['H',6,'run',5],['M',5,'ready',5],['M',6,'ready',5],
-    ['M',7,'run',6],['M',8,'run',6],['M',9,'run',6],['L',7,'ready',6],['L',8,'ready',6],['L',9,'ready',6],
-    ['L',10,'run',7]
-  ],
-  steps:[
-    {txt:"Même scénario, mais le mutex utilise l'<b>héritage de priorité</b> (<code>PTHREAD_PRIO_INHERIT</code>)."},
-    {txt:"t = 0–1 : L s'exécute et prend le mutex."},
-    {txt:"t = 2 : H arrive et préempte L."},
-    {txt:"t = 3 : H se bloque sur le mutex → L <b>hérite temporairement de la priorité de H</b>."},
-    {txt:"t = 4 : M arrive… mais L a maintenant la priorité de H, donc M <b>ne peut pas</b> la préempter. L finit et rend le mutex, puis retrouve sa priorité basse."},
-    {txt:"t = 5–6 : H obtient le mutex et s'exécute tout de suite."},
-    {txt:"t = 7–9 : M s'exécute ensuite, normalement."},
-    {txt:"Bilan : H n'a attendu que <b>2 unités</b>, juste le temps de la section critique de L. Le blocage est <b>borné</b>."}
+    {txt:"Deux threads : <b>H</b> (priorité haute) et <b>L</b> (priorité basse). Ils utilisent <b>le même mutex</b>. L'ordonnanceur donne le processeur au thread prêt le plus prioritaire."},
+    {txt:"t = 0–1 : seul L est prêt. Il s'exécute et <b>prend le mutex</b> 🔒."},
+    {txt:"t = 2 : H devient prêt. Il est plus prioritaire, donc il prend le processeur. L attend, mais <b>garde le mutex</b>."},
+    {txt:"t = 3 : H demande le mutex. Il est tenu par L → <b>H est bloqué</b>. Le thread le plus important attend le moins important : c'est l'<b>inversion de priorité</b>."},
+    {txt:"t = 4 : L termine sa section critique et <b>rend le mutex</b> 🔓."},
+    {txt:"t = 5–6 : H obtient enfin le mutex et s'exécute."},
+    {txt:"Bilan : H a attendu <b>2 unités</b> à cause de L. Plus la section critique de L est longue, plus H attend. En temps réel, il faut connaître ce <b>temps de blocage maximal</b>."}
   ]});
 
 /* ---------- 3. sémaphore ---------- */
@@ -788,22 +721,26 @@ Flashcards('fc', [
   {k:'1.2', q:'Section critique ?', a:'Le code qui accède à une ressource partagée. <b>Un seul thread à la fois</b> (exclusion mutuelle), et le plus <b>court</b> possible.'},
   {k:'2', q:'Mutex ou sémaphore ?', a:'<b>Mutex</b> : un détenteur, qui seul peut le libérer. <b>Sémaphore</b> : un compteur de N autorisations, sans détenteur ; n\'importe qui peut faire <code>sem_post</code>.'},
   {k:'2.5', q:'Les 4 limites des mutex ?', a:'Interblocage · inversion de priorité · blocage prolongé · famine.'},
-  {k:'2.5', q:'Inversion de priorité ?', a:'H attend un mutex tenu par L, et M (moyenne) empêche L d\'avancer. Parade : <b>héritage de priorité</b> (<code>PTHREAD_PRIO_INHERIT</code>).'},
+  {k:'2.5', q:'Inversion de priorité ?', a:'Un thread <b>prioritaire</b> attend un mutex détenu par un thread <b>moins prioritaire</b>. Il est ralenti par un thread moins important.'},
   {k:'4.2', q:'Que fait pthread_cond_wait(&cv, &m) ?', a:'1. Libère le mutex et s\'endort (d\'un seul coup). 2. Attend un signal. 3. <b>Reprend le mutex</b> avant de retourner.'},
   {k:'4.3', q:'Pourquoi while et pas if ?', a:'Au réveil, la condition peut <b>ne plus être vraie</b> (un autre thread est passé avant) : il faut la revérifier.'},
-  {k:'4.5', q:'signal ou broadcast ?', a:'<b>signal</b> réveille au plus un thread. <b>broadcast</b> les réveille tous (changement d\'état global). Un signal sans personne en attente est perdu.'},
+  {k:'4.5', q:'signal ou broadcast ?', a:'<b>signal</b> réveille au plus un thread. <b>broadcast</b> les réveille tous (changement d\'état global). '},
   {k:'5', q:'Limites des opérations atomiques ?', a:'Une seule variable simple. Pas de cohérence entre plusieurs variables, pas de garantie de temps ni d\'absence de famine, pas forcément « sans verrou ».'}
 ]);
 
 /* ---------- quiz ---------- */
 Quiz('quizbox', [
   {q:"Pourquoi deux threads qui font <code>compteur++</code> peuvent-ils perdre une incrémentation ?", o:["Parce que <code>compteur++</code> = lire, calculer, écrire, et qu'un thread peut être interrompu entre ces étapes","Parce que le compilateur supprime l'instruction","Parce que les threads n'ont pas accès aux variables globales"], a:0, e:"Les deux threads lisent la même ancienne valeur, puis écrivent chacun le même résultat."},
-  {q:"T1 détient A et attend B ; T2 détient B et attend A. Comment l'éviter le plus simplement ?", o:["Augmenter la priorité de T1","Imposer à tous les threads le même ordre : A puis B","Remplacer les mutex par des variables globales"], a:1, e:"Avec un ordre global, l'attente circulaire devient impossible (voir chapitre 4)."},
+  {q:"Pourquoi faut-il garder la section critique <b>la plus courte possible</b> ?", o:["Pour que le programme compile plus vite","Parce que les autres threads qui veulent le même mutex attendent pendant tout ce temps","Parce qu'un mutex ne peut protéger qu'une seule ligne"], a:1, e:"On protège seulement la lecture ou la modification de la donnée partagée, puis on fait le long traitement hors du verrou."},
+  {q:"Quelles sont les 4 limites des mutex citées par le cours ?", o:["Lenteur, mémoire, compilation, portabilité","Interblocage, inversion de priorité, blocage prolongé, famine","Data race, débordement, fuite mémoire, famine"], a:1, e:"Le mutex règle la data race, mais il crée ces 4 nouveaux risques."},
+  {q:"Un mutex est créé avec <code>pthread_mutex_init()</code>. Quand faut-il appeler <code>pthread_mutex_destroy()</code> ?", o:["Juste après lock()","Quand plus aucun thread ne l'utilise et qu'il n'est plus détenu","Jamais"], a:1, e:"Détruire un mutex encore utilisé ou encore détenu est une erreur."},
+  {q:"Un état global change et <b>plusieurs</b> threads doivent revérifier leur condition. Quelle fonction utiliser ?", o:["pthread_cond_signal()","pthread_cond_broadcast()","pthread_mutex_unlock()"], a:1, e:"broadcast réveille tous les threads en attente ; signal en réveille au plus un."},
+  {q:"Un thread est réveillé dans <code>pthread_cond_wait()</code>. Peut-il continuer tout de suite ?", o:["Oui, toujours","Non : il doit d'abord reprendre le mutex, puis revérifier la condition","Non : il doit appeler sem_post()"], a:1, e:"Être réveillé ne veut pas dire pouvoir continuer : il reprend le mutex et la boucle while revérifie la condition."},
   {q:"Que fait <code>pthread_cond_wait(&amp;cv, &amp;m)</code> avec le mutex <code>m</code> ?", o:["Il le garde verrouillé pendant toute l'attente","Il le détruit","Il le libère pendant l'attente et le reprend avant de retourner"], a:2, e:"C'est ce qui permet au producteur d'entrer pendant que le consommateur dort."},
   {q:"Pourquoi utiliser <code>while</code> et pas <code>if</code> autour de <code>pthread_cond_wait</code> ?", o:["Au réveil, la condition peut ne plus être vraie (un autre thread est passé avant)","C'est plus rapide","Le <code>if</code> ne compile pas avec pthread"], a:0, e:"Revérifier à chaque réveil garantit que la condition est vraie quand on continue."},
   {q:"Un sémaphore est initialisé à 3. Quatre threads font <code>sem_wait()</code> sans jamais faire <code>sem_post()</code>. Que se passe-t-il ?", o:["Les 4 passent","Les 3 premiers passent, le 4ᵉ est bloqué","Aucun ne passe"], a:1, e:"Le compteur passe 3 → 2 → 1 → 0, puis le 4ᵉ attend."},
   {q:"Quelle différence essentielle entre un mutex et un sémaphore ?", o:["Le sémaphore est toujours plus rapide","Aucune, c'est la même chose","Le mutex a un détenteur ; n'importe quel thread peut faire <code>sem_post()</code>"], a:2, e:"Un sémaphore n'est pas « un mutex avec une autre syntaxe »."},
-  {q:"Qu'est-ce que l'inversion de priorité ?", o:["Une tâche prioritaire attend un mutex tenu par une tâche peu prioritaire, elle-même retardée par une tâche moyenne","Le système inverse l'ordre des threads au démarrage","Une tâche de basse priorité passe toujours en premier"], a:0, e:"Parade : l'héritage de priorité (<code>PTHREAD_PRIO_INHERIT</code>)."},
+  {q:"Qu'est-ce que l'inversion de priorité ?", o:["Un thread prioritaire attend un mutex détenu par un thread moins prioritaire","Le système inverse l'ordre des threads au démarrage","Un thread de basse priorité passe toujours en premier"], a:0, e:"Le thread important est ralenti par un thread moins important, tant que celui-ci garde le mutex."},
   {q:"Il faut mettre à jour <code>nb</code>, <code>tete</code> et <code>queue</code> d'un tampon de façon cohérente. Quel outil ?", o:["Trois variables atomiques séparées","Un mutex qui protège les trois ensemble","Un sémaphore initialisé à 3"], a:1, e:"Les atomiques protègent une variable à la fois, pas un invariant entre plusieurs variables."}
 ], 'ch3');
 })();

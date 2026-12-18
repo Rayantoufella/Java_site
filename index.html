@@ -202,12 +202,15 @@
         } },
       { nom: 'Programmation temps réel', icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/><path d="M12 13.5V9.5M12 13.5l2.8 1.8"/></svg>', couleur: 'var(--blue)', fond: 'var(--blue-soft)',
         url: 'temps-reel/index.html', pret: true, unite: 'sections vues',
-        texte: 'Synchronisation (mutex, sémaphores, conditions) et interblocage. D\'autres chapitres arrivent.',
+        texte: 'Bases temps réel, processus et threads, synchronisation (mutex, sémaphores, conditions), interblocage et ordonnancement (RM, DM, EDF).',
         lire: function () {
           // Le module temps réel garde « ptr:seen:<page> » (sections vues) et « ptr:total:<page> »
           var chaps = [
+            { page: 'ch1', num: '01', titre: 'Temps réel', href: 'temps-reel/chapitre1.html' },
+            { page: 'ch2', num: '02', titre: 'Processus et threads', href: 'temps-reel/chapitre2.html' },
             { page: 'ch3', num: '03', titre: 'Synchronisation', href: 'temps-reel/chapitre3.html' },
-            { page: 'ch4', num: '04', titre: 'Interblocage', href: 'temps-reel/chapitre4.html' }
+            { page: 'ch4', num: '04', titre: 'Interblocage', href: 'temps-reel/chapitre4.html' },
+            { page: 'ch5', num: '05', titre: 'Ordonnancement', href: 'temps-reel/chapitre5.html' }
           ];
           var any = false, done = 0, total = 0;
           chaps.forEach(function (c) {

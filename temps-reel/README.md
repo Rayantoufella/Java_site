@@ -2,20 +2,24 @@
 
 Ouvre **`index.html`** dans un navigateur (double-clic). Tout fonctionne hors ligne.
 Les polices viennent de Google Fonts ; sans connexion, des polices système les remplacent.
-Les supports PDF des chapitres 3 et 4 sont dans `../Sources/Cours/TempsReel/`.
+Les supports PDF des cinq chapitres sont dans `../Sources/Cours/TempsReel/`.
 
 ## Structure
 
 ```
 temps-reel/
-├── index.html          Accueil : chapitres, progression, mode d'emploi
+├── index.html          Accueil : chapitres, progression, mode d'emploi, fil rouge
+├── chapitre1.html      Systèmes temps réel : contraintes, tâches, classes, embarqué
+├── chapitre2.html      Processus, threads, concurrence, fork/pthread, data race
 ├── chapitre3.html      Mécanismes et outils de synchronisation
 ├── chapitre4.html      Interblocage : détection et prévention
+├── chapitre5.html      Ordonnancement temps réel
 ├── assets/
 │   ├── style.css       Design system (néo-brutaliste, clair / sombre)
 │   └── engine.js       Moteur des schémas, quiz, cartes, sommaire
 └── exemples_C/
-    ├── Makefile        make  → compile les deux chapitres
+    ├── Makefile        make → compile les chapitres 2, 3 et 4
+    ├── chapitre2/      13 à 18 : fork, pthread, argument, threads multiples, data race
     ├── chapitre3/      01 à 06 : data race, mutex, interblocage, sémaphore, prod/cons, atomique
     └── chapitre4/      07 à 12 : interblocages (mutex, sémaphores, indirect), ordre global, trylock, timedlock
 ```
@@ -30,24 +34,25 @@ Raccourcis (souris sur un schéma) : `←` `→` étapes, `Espace` lecture / pau
 
 ## Contenu
 
-| Chapitre 3 | Chapitre 4 |
+| Chapitre | Notions et schémas |
 |---|---|
-| Workflow du chapitre | Interblocage, famine, livelock (animations comparées) |
-| Data race sur `compteur++`, puis avec mutex | Simulateur des 4 conditions de Coffman |
-| Cycle de vie d'un mutex, section critique courte / longue | Attente circulaire à 3 threads |
-| Interblocage, inversion de priorité (avec / sans héritage) | Exemple 1 (mutex) : 2 scénarios + terminal + tableau d'étapes |
-| Sémaphore (parking à 3 places) | Exemple 2 (sémaphores) · interblocage indirect (piles d'appels) |
-| Producteur / consommateur, `while` contre `if`, signal / broadcast | Labo de détection de cycle dans le graphe d'allocation |
-| Opérations atomiques · assistant « quel outil ? » | Ordre global (+ validateur), `trylock`, `timedlock` (compte à rebours) |
-| Cartes de révision + quiz (8 questions) | Synthèse, cartes de révision + quiz (12 questions) |
+| 01 — Systèmes temps réel | Contraintes temporelles, R = W + C, dur / ferme / souple, 8 caractéristiques, embarqué, contrôle moteur, 9 schémas + 1 labo |
+| 02 — Processus et threads | Processus vs threads, concurrence vs parallélisme, tâches périodiques, `fork()`, `pthread`, data race, multicœur, applications, 10 schémas + 2 labos |
+| 03 — Synchronisation | Data race, mutex, section critique, sémaphores, variables de condition, atomiques, 9 schémas + 2 labos |
+| 04 — Interblocage | Deadlock, famine, livelock, conditions de Coffman, graphe d'allocation, ordre global, `trylock`, `timedlock`, 8 schémas + 3 labos |
+| 05 — Ordonnancement | États d'un thread, préemption, FIFO / SJF / tourniquet, priorités, RM, DM, EDF, 17 schémas + 1 labo |
 
 ## Compiler les exemples
 
 ```bash
-cd exemples_C && make          # ou : make -C chapitre3 / make -C chapitre4
+cd exemples_C && make          # compile chapitre2, chapitre3 et chapitre4
+# ou : make -C chapitre2
+./chapitre2/13_fork
+./chapitre2/15_pthread_join
+./chapitre2/18_race_condition
 ./chapitre4/07_interblocage_mutex
 make clean
 ```
 
-Les programmes qui se figent (07, 08, 09, et 03 sans argument) sont surveillés par leur `main` :
+Les programmes qui se figent (03, 07, 08, 09 et 03 sans argument) sont surveillés par leur `main` :
 au bout de quelques secondes, ils affichent le diagnostic et quittent.

@@ -17,7 +17,7 @@
   <button class="icon-btn menu-btn" type="button" data-drawer aria-label="Ouvrir le sommaire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a class="icon-btn home-btn" href="../index.html" aria-label="Retour aux modules" title="Retour aux modules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
   <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/><path d="M12 13.5V9.5M12 13.5l2.8 1.8"/></svg></span><span><b>Temps réel</b><small>schémas animés</small></span></a>
-  <nav class="toptabs" aria-label="Chapitres"><a href="index.html">Accueil</a><a href="chapitre3.html"><span>03</span>Synchronisation</a><a class="on" href="chapitre4.html" aria-current="page"><span>04</span>Interblocage</a></nav>
+  <nav class="toptabs" aria-label="Chapitres"><a href="index.html">Accueil</a><a href="chapitre1.html"><span>01</span>Temps réel</a><a href="chapitre2.html"><span>02</span>Threads</a><a href="chapitre3.html"><span>03</span>Synchronisation</a><a class="on" href="chapitre4.html" aria-current="page"><span>04</span>Interblocage</a><a href="chapitre5.html"><span>05</span>Ordonnancement</a></nav>
   <div class="top-actions">
     <a class="btn sm pink" href="#quiz">Quiz</a>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Basculer clair / sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
@@ -31,6 +31,8 @@
   <div class="nav-group">
     <div class="nav-label">Cours</div>
     <a class="nav-chap" href="index.html"><span class="nc">⌂</span>Accueil</a>
+    <a class="nav-chap" href="chapitre1.html"><span class="nc">01</span>Temps réel</a>
+    <a class="nav-chap" href="chapitre2.html"><span class="nc">02</span>Processus &amp; threads</a>
     <a class="nav-chap" href="chapitre3.html"><span class="nc">03</span>Synchronisation</a>
     <a class="nav-chap on" href="chapitre4.html" aria-current="page"><span class="nc">04</span>Interblocage</a>
     <div class="nav-prog" title="Sections vues"><i></i></div>
@@ -48,6 +50,7 @@
       <li><a href="#revision"><span class="tn">11</span>Cartes de révision</a></li>
       <li><a href="#quiz"><span class="tn">12</span>Quiz</a></li>
     </ol>
+    <a class="nav-chap" href="chapitre5.html" style="margin-top:10px"><span class="nc">05</span>Ordonnancement</a>
   </div>
   <div class="nav-foot">Survole un schéma puis <kbd>←</kbd> <kbd>→</kbd> pour avancer, <kbd>Espace</kbd> pour lancer la lecture.</div>
 </nav>
@@ -63,7 +66,7 @@
     <div class="meta">
       <span class="pill"><b>8</b> schémas animés</span>
       <span class="pill"><b>3</b> labos</span>
-      <span class="pill"><b>12</b> questions</span>
+      <span class="pill"><b>18</b> questions</span>
       <span class="pill">~<b>35</b> min</span>
     </div>
     <div class="btns">
@@ -489,7 +492,7 @@ void fonction_C(void)
       </div>
     </div>
   </figure>
-  <div class="callout retenir reveal"><span class="ct">Conclusion du cours</span><p>L'analyse des interblocages doit porter sur <b>l'ensemble du programme</b>, et pas seulement sur chaque fonction prise séparément. Astuce : indique en commentaire quels mutex chaque fonction prend.</p></div>
+  <div class="callout retenir reveal"><span class="ct">Conclusion du cours</span><p>L'analyse des interblocages doit porter sur <b>l'ensemble du programme</b>, et pas seulement sur chaque fonction prise séparément.</p></div>
 </section>
 
 <!-- ============================ 6. DÉTECTION ============================ -->
@@ -520,7 +523,7 @@ void fonction_C(void)
   <div class="key reveal"><span class="kt">Règle de détection</span><p>Avec des ressources à <b>instance unique</b> (un mutex, un sémaphore initialisé à 1), <b>la présence d'un cycle dans le graphe indique un interblocage</b>.</p></div>
 
   <h3 class="h3"><span class="sn">4.3</span>Labo : lance l'algorithme de détection</h3>
-  <p>L'algorithme part de chaque thread et <b>suit les flèches</b> (parcours en profondeur). S'il retombe sur un nœud <b>déjà présent sur le chemin en cours</b>, il a trouvé un cycle. Fais d'abord ta prédiction !</p>
+  <p>Pour détecter, on part d'un thread et on <b>suit les flèches</b> : si on revient à un nœud déjà visité sur ce chemin, il y a un <b>cycle</b>. Fais d'abord ta prédiction !</p>
   <div class="rag reveal" id="rag" data-rail="Labo : graphe d'allocation">
     <div class="demo-h"><span class="demo-ic">LAB</span><div class="dt"><b>Graphe d'allocation des ressources</b><small>Choisis un scénario, prédis, puis lance la détection.</small></div><div class="scen" id="rag-tabs"></div></div>
     <div class="rag-body">
@@ -539,10 +542,6 @@ void fonction_C(void)
   </div>
 
   <div class="callout danger reveal"><span class="ct">À retenir</span><p><b>POSIX ne fournit pas de fonction générale</b> qui détecte automatiquement tous les interblocages d'un programme. L'analyse des dépendances entre mutex, les outils de diagnostic et les tests restent indispensables.</p></div>
-  <div class="grid g2">
-    <div class="card c-purple reveal"><span class="kicker">Complément · outil</span><h4>Valgrind Helgrind</h4><p><code>valgrind --tool=helgrind ./prog</code> signale les mutex pris dans des <b>ordres incohérents</b>, même quand l'interblocage ne s'est pas produit pendant l'exécution.</p></div>
-    <div class="card c-purple reveal"><span class="kicker">Complément · outil</span><h4>gdb sur un programme figé</h4><p><code>gdb -p &lt;PID&gt;</code> puis <code>thread apply all bt</code> : affiche la ligne où chaque thread est bloqué (souvent un <code>pthread_mutex_lock</code>).</p></div>
-  </div>
 </section>
 
 <!-- ============================ 7. ORDRE GLOBAL ============================ -->
@@ -552,7 +551,6 @@ void fonction_C(void)
     <h2>Prévention par ordre d'acquisition des mutex</h2>
     <p class="lead">Prévenir, c'est concevoir le programme pour qu'au moins une condition de Coffman soit <b>impossible</b>. La technique la plus simple et la plus efficace : un <b>ordre global</b>.</p>
   </div>
-  <div class="callout info reveal"><span class="ct">Vocabulaire du cours · section 5</span><p>Le support intitule cette partie « Prévention <b>et évitement</b> ». Ici, les deux mots veulent dire la même chose : on <b>conçoit</b> le programme pour qu'une des quatre conditions de Coffman ne puisse jamais apparaître. On n'attend pas l'interblocage pour le réparer. Les trois techniques de cette partie (ordre global, <code>trylock</code>, <code>timedlock</code>) sont rangées dans cette section du cours.</p></div>
   <div class="key reveal"><span class="kt">Principe · solution recommandée</span><p>On fixe un ordre unique, par exemple <code>M1 &lt; M2 &lt; M3</code>, et <b>tous les threads</b> qui prennent plusieurs mutex le respectent. Une attente circulaire devient alors impossible.</p></div>
   <div class="grid g3">
     <div class="card c-green reveal"><h4>✓ M1 puis M2</h4><p>Ordre croissant : autorisé.</p></div>
@@ -686,7 +684,7 @@ pthread_mutex_unlock(&M2);    ⟦x4⟧
   </figure>
   <div class="grid g2">
     <div class="callout retenir reveal"><span class="ct">Pourquoi ça marche</span><p>Un thread <b>ne conserve pas M1</b> quand il ne peut pas obtenir M2 : la condition « <b>possession et attente</b> » est cassée, donc pas d'attente circulaire dans ce scénario.</p></div>
-    <div class="callout danger reveal"><span class="ct">Limite</span><p>Risque de <b>famine</b> si un thread échoue continuellement, et d'<b>attentes actives répétées</b>. Si deux threads font la même chose en symétrique, ils peuvent tomber dans un <a href="#intro">livelock</a>. Il faut un délai de reprise ou une politique d'équité.</p></div>
+    <div class="callout danger reveal"><span class="ct">Limite</span><p>Risque de <b>famine</b> si un thread échoue continuellement, et d'<b>attentes actives répétées</b>. Un délai de reprise ou une politique d'équité peut être nécessaire.</p></div>
   </div>
 </section>
 
@@ -758,7 +756,7 @@ void *thread_function(void *arg)
   </figure>
   <div class="grid g2">
     <div class="callout danger reveal"><span class="ct">Analyse</span><p><code>timedlock</code> évite une <b>attente infinie</b> sur un mutex. Mais il <b>ne garantit pas à lui seul</b> l'absence d'interblocage : des threads peuvent toujours conserver des ressources et s'attendre, simplement pendant une durée limitée.</p></div>
-    <div class="callout info reveal"><span class="ct">Remarque temps réel</span><p>L'échéance se base normalement sur <code>CLOCK_REALTIME</code> : si l'horloge système est modifiée (NTP, réglage manuel), le délai réel change. La disponibilité des horloges dépend de l'implémentation POSIX. <span class="tag plus">complément</span> glibc ≥ 2.30 propose <code>pthread_mutex_clocklock()</code>, qui accepte <code>CLOCK_MONOTONIC</code>.</p></div>
+    <div class="callout info reveal"><span class="ct">Remarque temps réel</span><p>L'échéance se base normalement sur <code>CLOCK_REALTIME</code> : si l'horloge système est modifiée, le délai réel change. La disponibilité des horloges dépend de l'implémentation POSIX.</p></div>
   </div>
 </section>
 
@@ -774,7 +772,7 @@ void *thread_function(void *arg)
     <div class="fnode reveal" style="--i:1"><span class="fn">2</span><div><h4>Vérifier les 4 conditions de Coffman</h4><p>Toutes réunies ? Alors un interblocage est possible.</p><div class="chips"><a class="chip" href="#coffman">Exclusion mutuelle</a><a class="chip" href="#coffman">Possession et attente</a><a class="chip" href="#coffman">Pas de préemption</a><a class="chip" href="#coffman">Attente circulaire</a></div></div></div>
     <div class="fnode reveal" style="--i:2"><span class="fn">3</span><div><h4>Dessiner le graphe d'allocation</h4><p>Qui détient quoi, qui demande quoi. Un cycle (ressources uniques) = interblocage.</p><div class="chips"><a class="chip y" href="#detection">Labo détection</a></div></div></div>
     <div class="fnode reveal" style="--i:3"><span class="fn">4</span><div><h4>Casser au moins une condition</h4><div class="chips"><a class="chip ok" href="#ordre">Ordre global → attente circulaire</a><a class="chip ok" href="#trylock">trylock + libération → possession et attente</a><a class="chip ok" href="#timedlock">timedlock → plus d'attente infinie</a></div></div></div>
-    <div class="fnode reveal" style="--i:4"><span class="fn">5</span><div><h4>Tester et diagnostiquer</h4><p>Les interblocages sont non déterministes : tests répétés, Helgrind, gdb.</p></div></div>
+    <div class="fnode reveal" style="--i:4"><span class="fn">5</span><div><h4>Tester et diagnostiquer</h4><p>POSIX ne détecte pas tout seul les interblocages : analyse des dépendances entre mutex, outils de diagnostic et tests.</p></div></div>
     <div class="fnode reveal" style="--i:5"><span class="fn">6</span><div><h4>Analyser tout le programme</h4><p>Pas fonction par fonction : pense aux chaînes d'appels (interblocage indirect).</p></div></div>
   </div>
 
@@ -786,7 +784,7 @@ void *thread_function(void *arg)
       <tr><th>Codes de retour</th><td><code>0</code></td><td><code>0</code> / <code>EBUSY</code></td><td><code>0</code> / <code>ETIMEDOUT</code></td></tr>
       <tr><th>Attente infinie possible</th><td class="no">Oui</td><td class="y">Non</td><td class="y">Non</td></tr>
       <tr><th>Empêche l'interblocage ?</th><td>Seulement avec un ordre global</td><td>Oui, si on <b>libère</b> ce qu'on détient en cas d'échec</td><td>Non à lui seul (il permet de réagir)</td></tr>
-      <tr><th>Risques</th><td>Interblocage si l'ordre n'est pas respecté</td><td>Famine, attente active, livelock</td><td>Horloge <code>CLOCK_REALTIME</code> modifiable</td></tr>
+      <tr><th>Risques</th><td>Interblocage si l'ordre n'est pas respecté</td><td>Famine, attentes actives répétées</td><td>Horloge <code>CLOCK_REALTIME</code> modifiable</td></tr>
     </tbody>
   </table></div>
 
@@ -794,7 +792,7 @@ void *thread_function(void *arg)
   <div class="grid g3">
     <div class="card hover c-green reveal"><span class="num-badge">5.1</span><span class="kicker">Ordre global</span><p>Casse l'<b>attente circulaire</b>. Simple, efficace, recommandé. Demande de la discipline.</p></div>
     <div class="card hover c-blue reveal"><span class="num-badge">5.2</span><span class="kicker">trylock + libération</span><p>Casse la <b>possession et attente</b>. Attention à la famine et aux attentes actives.</p></div>
-    <div class="card hover c-orange reveal"><span class="num-badge">5.3</span><span class="kicker">timedlock</span><p>Supprime l'<b>attente infinie</b> et permet d'abandonner volontairement (une forme de préemption). Ne suffit pas seul.</p></div>
+    <div class="card hover c-orange reveal"><span class="num-badge">5.3</span><span class="kicker">timedlock</span><p>Supprime l'<b>attente infinie</b> sur un mutex. Ne garantit pas à lui seul l'absence d'interblocage.</p></div>
   </div>
 
   <h3 class="h3">Tester les exemples en vrai</h3>
@@ -824,22 +822,22 @@ cd exemples_C/chapitre4 && make
   <div class="sec-head">
     <span class="sec-num">Évaluation</span>
     <h2>Quiz du chapitre 4</h2>
-    <p class="lead">12 questions corrigées et expliquées. Ton meilleur score est enregistré sur cet appareil.</p>
+    <p class="lead">18 questions corrigées et expliquées. Ton meilleur score est enregistré sur cet appareil.</p>
   </div>
   <div id="quizbox"></div>
 
   <nav class="nextprev">
     <a class="np" href="chapitre3.html"><small>← Chapitre précédent</small><b>03 · Synchronisation</b></a>
-    <a class="np r" href="index.html"><small>Retour</small><b>Accueil →</b></a>
+    <a class="np r" href="chapitre5.html"><small>Chapitre suivant →</small><b>05 · Ordonnancement</b></a>
   </nav>
-  <footer class="foot"><span>Chapitre 4 — Interblocage : détection et prévention</span><span>Les blocs <span class="tag plus">complément</span> vont un peu au-delà du support.</span></footer>
+  <footer class="foot"><span>Chapitre 4 — Interblocage : détection et prévention</span><span>Contenu conforme au support du cours.</span></footer>
 </section>
 
 </div></main>
 
 <aside class="rail" aria-label="Dans cette section">
   <div class="rail-box"><div class="rail-t">Dans cette section</div><div id="rail-sec" style="font:700 14px var(--display);margin-bottom:10px"></div><ul class="rail-toc" id="rail-toc"></ul></div>
-  <div class="rail-box"><div class="rail-t">Progression</div><div class="rail-card"><div class="big"><span data-seen>0</span><small> / <span data-total>12</span> sections</small></div><div class="bar"><i></i></div><div class="small">Meilleur quiz : <b data-best="ch4" data-of="12">—</b></div></div></div>
+  <div class="rail-box"><div class="rail-t">Progression</div><div class="rail-card"><div class="big"><span data-seen>0</span><small> / <span data-total>12</span> sections</small></div><div class="bar"><i></i></div><div class="small">Meilleur quiz : <b data-best="ch4" data-of="18">—</b></div></div></div>
   <div class="rail-box"><div class="rail-links"><a href="#revision">Cartes de révision <span>→</span></a><a href="#quiz">Quiz <span>→</span></a></div></div>
 </aside>
 </div>
@@ -1141,7 +1139,7 @@ Flashcards('fc', [
   {k:'5.2', q:'pthread_mutex_trylock() ?', a:'Essaie sans bloquer : <code>0</code> si acquis, <code>EBUSY</code> si occupé. Stratégie : libérer M1 si M2 échoue. Limites : famine, attente active.'},
   {k:'5.3', q:'pthread_mutex_timedlock() ?', a:'Attend jusqu\'à une échéance <b>absolue</b> (<code>CLOCK_REALTIME</code>) : <code>0</code> ou <code>ETIMEDOUT</code>. Évite l\'attente infinie, mais ne garantit pas l\'absence d\'interblocage.'},
   {k:'3.3', q:'Interblocage indirect ?', a:'Les mutex sont pris dans des fonctions différentes (A→B, C→D) : le cycle n\'apparaît qu\'en analysant <b>tout le programme</b>.'},
-  {k:'Outils', q:'POSIX détecte-t-il les interblocages ?', a:'<b>Non</b>, aucune fonction générale. Il faut analyser les dépendances, utiliser des outils (Helgrind, gdb) et tester.'}
+  {k:'Outils', q:'POSIX détecte-t-il les interblocages ?', a:'<b>Non</b>, aucune fonction générale. Il faut analyser les dépendances entre mutex, utiliser des outils de diagnostic et tester.'}
 ]);
 
 /* ---------- Quiz ---------- */
@@ -1157,7 +1155,13 @@ Quiz('quizbox', [
   {q:"L'ordre global M1 &lt; M2 &lt; M3 casse quelle condition ?", o:["L'attente circulaire","L'exclusion mutuelle","L'absence de préemption"], a:0, e:"Si tout le monde monte dans le même ordre, aucune boucle ne peut se former."},
   {q:"Que retourne <code>pthread_mutex_trylock()</code> si le mutex est déjà verrouillé ?", o:["0","ETIMEDOUT","EBUSY"], a:2, e:"Et il retourne immédiatement, sans attendre."},
   {q:"Quelle est la principale limite de la stratégie « trylock puis libération » ?", o:["Elle provoque toujours un interblocage","Famine possible et attentes actives répétées","Elle ne fonctionne qu'avec des sémaphores"], a:1, e:"Un thread peut échouer encore et encore ; il faut un délai de reprise ou une politique d'équité."},
-  {q:"<code>pthread_mutex_timedlock()</code> garantit-il l'absence d'interblocage ?", o:["Oui","Non : il évite seulement une attente infinie sur ce mutex","Oui, si le délai est court"], a:1, e:"Des threads peuvent toujours garder des ressources et s'attendre, pendant une durée limitée."}
+  {q:"<code>pthread_mutex_timedlock()</code> garantit-il l'absence d'interblocage ?", o:["Oui","Non : il évite seulement une attente infinie sur ce mutex","Oui, si le délai est court"], a:1, e:"Des threads peuvent toujours garder des ressources et s'attendre, pendant une durée limitée."},
+  {q:"Dans un système temps réel, quelle conséquence d'un interblocage le cours souligne-t-il ?", o:["Le programme calcule un résultat faux","Une échéance (deadline) peut être ratée, même sans erreur de calcul","Le compilateur refuse le programme"], a:1, e:"Le résultat serait juste… mais il n'arrive pas à temps."},
+  {q:"« Un autre thread ne peut pas forcer la libération d'un mutex POSIX détenu par le premier. » C'est quelle condition de Coffman ?", o:["Exclusion mutuelle","Absence de préemption","Attente circulaire"], a:1, e:"La ressource ne peut pas être retirée de force : seul son détenteur la libère."},
+  {q:"<code>fonction_A()</code> prend M1 puis appelle <code>fonction_B()</code> qui prend M2. <code>fonction_C()</code> prend M2 puis appelle <code>fonction_D()</code> qui prend M1. Que conclure ?", o:["Aucun risque : chaque fonction est correcte seule","Interblocage indirect possible : il faut analyser tout le programme","Le compilateur détecte le problème"], a:1, e:"La combinaison des fonctions crée une dépendance circulaire M1 ↔ M2."},
+  {q:"Le paramètre <code>abs_timeout</code> de <code>pthread_mutex_timedlock()</code> est…", o:["Une durée (par exemple 2 secondes)","Une date absolue limite (heure actuelle + délai)","Un nombre d'essais"], a:1, e:"On lit l'heure avec <code>clock_gettime(CLOCK_REALTIME, …)</code> puis on ajoute le délai."},
+  {q:"Pour <b>prévenir</b> un interblocage, que suffit-il de faire ?", o:["Garantir qu'au moins une des 4 conditions de Coffman ne soit jamais satisfaite","Ajouter un sleep() avant chaque lock()","Utiliser des sémaphores à la place des mutex"], a:0, e:"Les 4 conditions sont nécessaires : en casser une seule suffit."},
+  {q:"Exemple 2 : S1 et S2 sont initialisés à 1. T1 fait <code>sem_wait(&amp;S1)</code> puis <code>sem_wait(&amp;S2)</code> ; T2 fait l'inverse. Que peut-il se passer ?", o:["Rien : les sémaphores ne bloquent jamais","Un interblocage, comme avec les mutex","Une data race"], a:1, e:"Un sémaphore à 1 représente une ressource unique. L'ordre inversé crée le même cycle."},
 ], 'ch4');
 })();
 </script>

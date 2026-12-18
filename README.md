@@ -41,13 +41,13 @@ java/index.html     module Java (coquille + chargement des scripts)
 java/css/           design system et coloration
 java/js/            noyau, widgets, routeur, chapitres
 java/img/           captures des TP et énoncés externes
-temps-reel/         module Programmation temps réel (Ch03, Ch04 ; copie de ProgTmpreel/Cours/Schemas_Animes)
+temps-reel/         module Programmation temps réel (5 chapitres : temps réel, processus/threads, synchronisation, interblocage, ordonnancement)
 Sources/            PDF du cours et des TP (usage personnel)
 ```
 
 ## Sources
 
-Les PDF de `Sources/` proviennent du cours et des TP du professeur. Ceux du module temps réel sont dans `Sources/Cours/TempsReel/` (Ch03 Synchronisation, Ch04 Interblocage). Les énoncés externes utilisés dans les ateliers sont cités avec leur source dans les pages concernées.
+Les PDF de `Sources/` proviennent du cours et des TP du professeur. Ceux du module temps réel sont dans `Sources/Cours/TempsReel/` (chapitres 1 à 5). Les énoncés externes utilisés dans les ateliers sont cités avec leur source dans les pages concernées.
 
 ## Hébergement
 

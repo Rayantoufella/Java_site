@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapitre 2 · Processus, threads et concurrence</title>
+<meta name="description" content="Processus, threads, concurrence, parallélisme, fork, pthread et data race — le chapitre 2 en schémas animés.">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('jr-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else{var p=JSON.parse(localStorage.getItem('ptr:theme'));if(p)document.documentElement.dataset.theme=p}}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='1.5'%20y='1.5'%20width='29'%20height='29'%20rx='7'%20fill='%236E9DFF'%20stroke='%23121212'%20stroke-width='3'/%3E%3Cg%20transform='translate%284%204%29'%20fill='none'%20stroke='%23121212'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='13.5'%20r='7.5'/%3E%3Cpath%20d='M10%202.5h4M12%202.5V6M18.2%207.3l1.6-1.6'/%3E%3Cpath%20d='M12%2013.5V9.5M12%2013.5l2.8%201.8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch2">
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" type="button" data-drawer aria-label="Ouvrir le sommaire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="icon-btn home-btn" href="../index.html" aria-label="Retour aux modules" title="Retour aux modules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
+  <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/><path d="M12 13.5V9.5M12 13.5l2.8 1.8"/></svg></span><span><b>Temps réel</b><small>schémas animés</small></span></a>
+  <nav class="toptabs" aria-label="Chapitres"><a href="index.html">Accueil</a><a href="chapitre1.html"><span>01</span>Temps réel</a><a class="on" href="chapitre2.html" aria-current="page"><span>02</span>Threads</a><a href="chapitre3.html"><span>03</span>Synchronisation</a><a href="chapitre4.html"><span>04</span>Interblocage</a><a href="chapitre5.html"><span>05</span>Ordonnancement</a></nav>
+  <div class="top-actions">
+    <a class="btn sm pink" href="#quiz">Quiz</a>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Basculer clair / sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="readbar"><i></i></div>
+</header>
+<div class="overlay"></div>
+
+<div class="layout">
+<nav class="nav" aria-label="Sommaire du cours">
+  <div class="nav-group">
+    <div class="nav-label">Cours</div>
+    <a class="nav-chap" href="index.html"><span class="nc">⌂</span>Accueil</a>
+    <a class="nav-chap" href="chapitre1.html"><span class="nc">01</span>Temps réel</a>
+    <a class="nav-chap on" href="chapitre2.html" aria-current="page"><span class="nc">02</span>Processus &amp; threads</a>
+    <div class="nav-prog" title="Sections vues"><i></i></div>
+    <ol class="toc">
+      <li><a href="#workflow"><span class="tn">00</span>Le workflow du chapitre</a></li>
+      <li><a href="#s1"><span class="tn">01</span>Le processus</a></li>
+      <li><a href="#s2"><span class="tn">02</span>Les threads</a></li>
+      <li><a href="#s3"><span class="tn">03</span>Concurrence et parallélisme</a></li>
+      <li><a href="#s4"><span class="tn">04</span>Tâches et périodes</a></li>
+      <li><a href="#s5"><span class="tn">05</span>Créer un processus : fork()</a></li>
+      <li><a href="#s6"><span class="tn">06</span>Créer des threads : pthread</a></li>
+      <li><a href="#s7"><span class="tn">07</span>Partager des données : data race</a></li>
+      <li><a href="#s8"><span class="tn">08</span>Temps réel et multicœur</a></li>
+      <li><a href="#s9"><span class="tn">09</span>Domaines d'application</a></li>
+      <li><a href="#s10"><span class="tn">10</span>Synthèse et pièges</a></li>
+      <li><a href="#revision"><span class="tn">11</span>Cartes de révision</a></li>
+      <li><a href="#quiz"><span class="tn">12</span>Quiz</a></li>
+    </ol>
+    <a class="nav-chap" href="chapitre3.html" style="margin-top:10px"><span class="nc">03</span>Synchronisation</a>
+    <a class="nav-chap" href="chapitre4.html"><span class="nc">04</span>Interblocage</a>
+    <a class="nav-chap" href="chapitre5.html"><span class="nc">05</span>Ordonnancement</a>
+  </div>
+  <div class="nav-foot">Survole un schéma puis <kbd>←</kbd> <kbd>→</kbd> pour avancer, <kbd>Espace</kbd> pour lancer la lecture.</div>
+</nav>
+
+<main class="content"><div class="inner">
+
+<header class="page-head">
+  <div>
+    <div class="crumbs"><a href="index.html">Cours</a><span>/</span><span>Chapitre 2</span></div>
+    <h1>Plusieurs flots d'exécution dans un <mark>même programme</mark></h1>
+    <p class="lead">Un processus a sa propre mémoire. Un thread vit dans un processus, partage ses données et possède sa propre pile. De cette différence naissent la concurrence, le parallélisme… et les data races.</p>
+    <div class="meta">
+      <span class="pill"><b>10</b> schémas animés</span>
+      <span class="pill"><b>2</b> labos</span>
+      <span class="pill"><b>12</b> questions</span>
+      <span class="pill">~<b>30</b> min</span>
+    </div>
+    <div class="btns">
+      <a class="btn primary" href="#workflow">Commencer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn" href="#s7">Data race</a>
+    </div>
+  </div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 400 300">
+      <text x="200" y="34" text-anchor="middle" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="700" font-size="11">UN PROCESSUS · DEUX THREADS</text>
+      <rect x="62" y="58" width="276" height="74" rx="12" style="fill:var(--blue-soft);stroke:var(--line)" stroke-width="2.5"/>
+      <text x="200" y="88" text-anchor="middle" style="fill:var(--ink)" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="16">mémoire partagée</text>
+      <text x="200" y="110" text-anchor="middle" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="600" font-size="11">code · global · tas · fichiers</text>
+      <g class="art-lane"><circle cx="140" cy="208" r="28" style="fill:var(--t1);stroke:var(--line)" stroke-width="2.5"/><text x="140" y="215" text-anchor="middle" fill="#121212" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="17">T1</text></g>
+      <g class="art-lane l2"><circle cx="260" cy="208" r="28" style="fill:var(--t2);stroke:var(--line)" stroke-width="2.5"/><text x="260" y="215" text-anchor="middle" fill="#121212" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="17">T2</text></g>
+      <text x="140" y="258" text-anchor="middle" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="700" font-size="10">pile · reg. · PC</text>
+      <text x="260" y="258" text-anchor="middle" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="700" font-size="10">pile · reg. · PC</text>
+    </svg>
+  </div>
+</header>
+
+<!-- ============================ WORKFLOW ============================ -->
+<section class="sec" id="workflow">
+  <div class="sec-head">
+    <span class="sec-num">Vue d'ensemble</span>
+    <h2>Le workflow du chapitre</h2>
+    <p class="lead">Comment passer d'un programme unique à plusieurs activités qui avancent en même temps, puis aux problèmes que cela pose.</p>
+  </div>
+  <div class="flow">
+    <div class="fnode reveal" style="--i:0"><span class="fn">1</span><div><h4>Un programme s'exécute dans un processus</h4><p>Le système d'exploitation lui donne sa propre mémoire : code, données, tas, pile.</p><div class="chips"><a class="chip" href="#s1">Processus</a></div></div></div>
+    <div class="fnode reveal" style="--i:1"><span class="fn">2</span><div><h4>Un processus peut contenir plusieurs threads</h4><p>Ils partagent la mémoire du processus mais ont chacun leur pile et leur position d'exécution.</p><div class="chips"><a class="chip y" href="#s2">Threads</a></div></div></div>
+    <div class="fnode reveal" style="--i:2"><span class="fn">3</span><div><h4>Ils progressent concurremment</h4><p>Sur un cœur, l'ordonnanceur les alterne. Sur plusieurs cœurs, ils peuvent s'exécuter vraiment en même temps.</p><div class="chips"><a class="chip" href="#s3">Concurrence</a><a class="chip ok" href="#s3">Parallélisme</a></div></div></div>
+    <div class="fnode reveal" style="--i:3"><span class="fn">4</span><div><h4>Chaque fonction devient une tâche</h4><p>Une tâche périodique est activée toutes les P ms et doit finir avant D.</p><div class="chips"><a class="chip" href="#s4">C · D · P</a></div></div></div>
+    <div class="fnode reveal" style="--i:4"><span class="fn">5</span><div><h4>On les crée avec fork() ou pthread</h4><p>fork() crée un processus séparé ; pthread_create() crée un thread dans le même processus.</p><div class="chips"><a class="chip" href="#s5">fork()</a><a class="chip" href="#s6">pthread</a></div></div></div>
+    <div class="fnode reveal" style="--i:5"><span class="fn">6</span><div><h4>Partager des données crée un risque</h4><p>Deux threads qui modifient la même variable sans protection peuvent perdre des mises à jour : c'est la <b>data race</b>.</p><div class="chips"><a class="chip bad" href="#s7">Data race</a><a class="chip y" href="#s8">Multicœur</a><a class="chip ok" href="#s9">Applications</a></div></div></div>
+  </div>
+  <div class="card reveal" style="margin-top:22px">
+    <span class="kicker">Lire les schémas</span>
+    <div class="chips" style="margin-top:0">
+      <span class="chip" style="background:var(--red-soft)">rouge = perte / erreur</span><span class="chip" style="background:var(--orange-soft)">orange = actif / prêt</span><span class="chip" style="background:var(--green-soft)">vert = terminé / cohérent</span><span class="chip" style="background:var(--blue-soft)">bleu = mémoire partagée</span><span class="chip">case pleine = s'exécute</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 1. PROCESSUS ============================ -->
+<section class="sec" id="s1">
+  <div class="sec-head">
+    <span class="sec-num">Section 01</span>
+    <h2>Le processus</h2>
+    <p class="lead">Un programme sur le disque n'est qu'une suite d'instructions. Quand on le lance, le système d'exploitation crée un <b>processus</b> : le programme en cours d'exécution, avec sa mémoire et ses ressources.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">Processus</span><p>Une <b>instance d'un programme en cours d'exécution</b> (« instance » = un exemplaire lancé). Il possède son <b>propre espace mémoire</b>, ses variables, ses ressources, son <b>état d'exécution</b> et ses <b>descripteurs de fichiers</b> (les numéros des fichiers qu'il a ouverts). Le système lui donne un identifiant : le <b>PID</b>.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Plusieurs processus</span><p>Lancer deux fois le même programme crée <b>deux processus distincts</b>. Ils exécutent le même code, mais leurs variables et leurs mémoires sont séparées.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="card reveal"><span class="idx">1</span><h4>Code</h4><p>Les instructions du programme, communes au départ.</p></div>
+    <div class="card reveal"><span class="idx">2</span><h4>Données et tas</h4><p>Variables globales et objets alloués dynamiquement, propres au processus.</p></div>
+    <div class="card reveal"><span class="idx">3</span><h4>Pile et registres</h4><p>Variables locales et position courante d'exécution.</p></div>
+  </div>
+  <h3 class="h3"><span class="sn">1.1</span>Deux modèles pour faire plusieurs choses à la fois</h3>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">Multiprocessing</span><p><b>Plusieurs processus</b>. Chacun a sa mémoire : ils sont bien protégés, mais communiquer entre eux est plus compliqué. Outil : <code>fork()</code> (section 5).</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Multithreading</span><p><b>Plusieurs threads dans un même processus</b>. Ils partagent la mémoire : communiquer est facile, mais ils peuvent se gêner. Outil : <code>pthread_create()</code> (section 6).</p></div>
+  </div>
+  <div class="key reveal"><span class="kt">Pourquoi isoler les processus ?</span><p>Pour qu'un programme ne puisse pas modifier la mémoire d'un autre par accident. Cette protection évite qu'un bug ou un crash local détruise tout le système. Pour communiquer, deux processus doivent utiliser un mécanisme explicite (fichier, tube, mémoire partagée…).</p></div>
+<pre class="code reveal" data-title="Observer les processus sous Linux">
+ps -ef
+# PID   PPID  COMMANDE
+# 1200  1     ./mon_programme
+# 1201  1200  ./mon_programme
+</pre>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Deux processus lancent le même programme et modifient tous les deux une variable globale <code>compteur</code>. Vois-tu la modification de l'autre ?</p><p><b>Correction :</b> non. Chaque processus possède son propre espace mémoire : les deux variables <code>compteur</code> sont distinctes. Il faudrait un mécanisme de communication explicite pour les partager.</p></details>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Observe comment un programme crée plusieurs processus et vérifie que leurs espaces mémoire restent séparés.</p></div>
+</section>
+
+<!-- ============================ 2. THREADS ============================ -->
+<section class="sec" id="s2">
+  <div class="sec-head">
+    <span class="sec-num">Section 02</span>
+    <h2>Les threads</h2>
+    <p class="lead">Un <b>thread</b> (fil d'exécution) est une unité d'exécution légère à l'intérieur d'un processus. Plusieurs threads vivent dans le même processus : ils partagent ses données, mais chacun avance à son propre rythme.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-green reveal"><span class="kicker">Ce qui est partagé</span><p>Le <b>code</b>, les <b>variables globales</b>, le <b>tas</b> (objets alloués) et les <b>fichiers ouverts</b> du processus.</p></div>
+    <div class="card c-purple reveal"><span class="kicker">Ce qui est propre à chaque thread</span><p>Sa <b>pile</b>, ses <b>registres</b> et son <b>compteur de programme (PC)</b> : chacun sait où il en est dans son exécution.</p></div>
+  </div>
+  <div class="callout info reveal"><span class="ct">Racine du concept</span><p>Créer un processus est coûteux : il faut un nouvel espace mémoire et des structures noyau. Un thread coûte moins cher et permet de faire plusieurs activités dans le même programme. En contrepartie, comme ils partagent la mémoire, ils peuvent se gêner.</p></div>
+
+  <figure class="demo" id="d-proc">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Processus isolés ou threads d'un même processus</b><small>Bascule entre les deux modèles de mémoire.</small></div>
+      <div class="scen"><button type="button" class="on">Processus</button><button type="button">Threads</button></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:380px">
+        <div class="zone" data-s="proc" data-c="p1" style="left:4%;top:14%;width:40%;height:72%">
+          <span class="zl">Processus P1</span>
+          <div class="procview" style="position:absolute;left:8px;right:8px;top:32px;bottom:8px">
+            <div class="proc-b"><div class="memblk private">code</div><div class="memblk private">données globales</div><div class="memblk private">tas</div><div class="memblk private">pile</div></div>
+          </div>
+        </div>
+        <div class="zone" data-s="proc" data-c="p2" style="left:56%;top:14%;width:40%;height:72%">
+          <span class="zl">Processus P2</span>
+          <div class="procview" style="position:absolute;left:8px;right:8px;top:32px;bottom:8px">
+            <div class="proc-b"><div class="memblk private">code</div><div class="memblk private">données globales</div><div class="memblk private">tas</div><div class="memblk private">pile</div></div>
+          </div>
+        </div>
+        <div class="box" data-s="proc" style="left:45%;top:44%;width:10%;height:12%;font-size:10px;padding:2px"><small>mémoire</small><b>isolée</b></div>
+
+        <div class="zone" data-s="thr" data-c="shared" style="left:4%;top:12%;width:44%;height:76%">
+          <span class="zl">Mémoire partagée du processus</span>
+          <div class="procview" style="position:absolute;left:8px;right:8px;top:34px;bottom:8px">
+            <div class="proc-b"><div class="memblk shared">code</div><div class="memblk shared">données globales</div><div class="memblk shared">tas</div><div class="memblk shared">fichiers ouverts</div></div>
+          </div>
+        </div>
+        <div class="zone" data-s="thr" data-c="t1" style="left:53%;top:12%;width:43%;height:35%">
+          <span class="zl">Thread T1</span>
+          <div class="procview" style="position:absolute;left:8px;right:8px;top:34px;bottom:8px">
+            <div class="proc-b"><div class="memblk private">pile</div><div class="memblk private">registres · PC</div></div>
+          </div>
+        </div>
+        <div class="zone" data-s="thr" data-c="t2" style="left:53%;top:53%;width:43%;height:35%">
+          <span class="zl">Thread T2</span>
+          <div class="procview" style="position:absolute;left:8px;right:8px;top:34px;bottom:8px">
+            <div class="proc-b"><div class="memblk private">pile</div><div class="memblk private">registres · PC</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+<pre class="code reveal" data-title="Deux threads dans un même processus">
+int compteur = 0;                 // variable globale : partagée
+
+void *travail(void *arg) {
+    int local = 1;                // variable locale : propre au thread
+    compteur += local;            // accès à la mémoire partagée
+    return NULL;
+}
+</pre>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Vrai ou faux : deux threads d'un même processus ont chacun leur pile et leur compteur de programme.</p><p><b>Correction :</b> vrai. Ils partagent le code, les données globales, le tas et les fichiers, mais chaque thread possède sa propre pile, ses registres et son PC.</p></details>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Crée plusieurs threads dans un même processus et repère ce qu'ils partagent et ce qui reste propre à chacun.</p></div>
+</section>
+
+<!-- ============================ 3. CONCURRENCE ============================ -->
+<section class="sec" id="s3">
+  <div class="sec-head">
+    <span class="sec-num">Section 03</span>
+    <h2>Concurrence et parallélisme</h2>
+    <p class="lead">Deux tâches sont <b>concurrentes</b> quand elles progressent pendant la même période, quitte à se partager un seul cœur. Elles sont <b>parallèles</b> quand elles s'exécutent réellement en même temps sur plusieurs cœurs.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">Concurrence</span><p>Plusieurs tâches sont en cours de progression pendant un même intervalle de temps. Sur un seul cœur, l'ordonnanceur les fait alterner rapidement : on a l'impression qu'elles avancent ensemble.</p></div>
+    <div class="card c-green reveal"><span class="kicker">Parallélisme</span><p>Plusieurs tâches s'exécutent <b>simultanément</b> sur des cœurs différents. C'est un cas particulier de concurrence : tout parallèle est concurrent, l'inverse est faux.</p></div>
+  </div>
+  <div class="formula reveal">Concurrence = progression entrelacée ou simultanée · Parallélisme = exécution simultanée sur plusieurs cœurs</div>
+  <div class="callout info reveal"><span class="ct">Ordonnanceur (scheduler)</span><p>La partie du système d'exploitation qui <b>choisit quelle tâche utilise le processeur</b> à chaque instant. C'est lui qui fait l'alternance sur un seul cœur. Il sera étudié au chapitre 5.</p></div>
+  <div class="tw wide reveal"><table>
+    <thead><tr><th>Concurrence</th><th>Parallélisme</th></tr></thead>
+    <tbody>
+      <tr><td>Plusieurs activités <b>progressent</b></td><td>Plusieurs activités <b>s'exécutent simultanément</b></td></tr>
+      <tr><td>Possible sur <b>un seul cœur</b></td><td>Nécessite généralement <b>plusieurs cœurs</b></td></tr>
+      <tr><td>Utilise l'<b>entrelacement</b> (A, B, A, B…)</td><td>Utilise plusieurs unités de calcul</td></tr>
+      <tr><td>Dépend fortement de l'<b>ordonnancement</b></td><td>Dépend aussi de l'<b>architecture matérielle</b></td></tr>
+    </tbody>
+  </table></div>
+  <div class="key reveal"><span class="kt">À retenir</span><p>Un programme peut être <b>concurrent sans être parallèle</b> (un seul cœur). L'inverse n'existe pas : s'il est parallèle, il est forcément concurrent.</p></div>
+
+  <figure class="demo" id="d-conc">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Un cœur ou deux cœurs : deux threads A et B</b><small>Même travail, même période, seul le nombre de cœurs change.</small></div>
+      <div class="scen"><button type="button" class="on">1 cœur</button><button type="button">2 cœurs</button></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:340px">
+        <div class="zone" data-c="ready" style="left:2%;top:20%;width:25%;height:60%"><span class="zl">Threads prêts</span></div>
+        <div class="zone" data-c="core1" style="left:31%;top:20%;width:31%;height:60%"><span class="zl">Cœur 1</span></div>
+        <div class="zone" data-c="core2" style="left:66%;top:20%;width:31%;height:60%"><span class="zl">Cœur 2</span></div>
+        <div class="tok" data-tok="A" style="--c:var(--t1)">A</div>
+        <div class="tok" data-tok="B" style="--c:var(--t2)">B</div>
+      </div>
+    </div>
+  </figure>
+<pre class="code reveal" data-title="Deux façons de progresser">
+// 1 cœur : l'ordonnanceur alterne les threads
+A(); B(); A(); B(); ...
+
+// 2 cœurs : deux flots avancent en même temps
+cœur 1 : A(); A(); ...
+cœur 2 : B(); B(); ...
+</pre>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Deux threads s'exécutent sur deux cœurs en même temps. Sont-ils concurrents ? Sont-ils parallèles ?</p><p><b>Correction :</b> ils sont les deux. Le parallélisme est une forme de concurrence où les tâches s'exécutent simultanément. Deux threads qui alternent sur un seul cœur sont concurrents mais pas parallèles.</p></details>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Compare l'exécution de tâches sur un ou plusieurs cœurs et distingue concurrence et parallélisme.</p></div>
+</section>
+
+<!-- ============================ 4. TÂCHES ============================ -->
+<section class="sec" id="s4">
+  <div class="sec-head">
+    <span class="sec-num">Section 04</span>
+    <h2>Tâches et contraintes périodiques</h2>
+    <p class="lead">Dans un système temps réel, chaque fonction est découpée en <b>tâches</b>. Une tâche périodique est activée à intervalles réguliers et doit terminer avant une échéance.</p>
+  </div>
+  <div class="grid g3">
+    <div class="card c-yellow reveal"><span class="kicker">Tâche</span><p>Unité de travail avec un rôle précis : lire un capteur, calculer une commande, communiquer, surveiller…</p></div>
+    <div class="card c-blue reveal"><span class="kicker">P · période</span><p>Intervalle entre deux activations. <b>P = 10 ms</b> : activée à t = 0, 10, 20 ms…</p></div>
+    <div class="card c-red reveal"><span class="kicker">C et D</span><p><b>C</b> : temps de calcul nécessaire. <b>D</b> : échéance avant laquelle la tâche doit finir.</p></div>
+  </div>
+  <div class="key reveal"><span class="kt">Pourquoi des tâches périodiques ?</span><p>Une boucle de contrôle doit mesurer et commander à un rythme régulier. Si une activation est en retard, la commande ne correspond plus à l'état actuel du système. La période rend ce rythme explicite et vérifiable.</p></div>
+  <div class="formula reveal">Tᵢ = (Cᵢ, Pᵢ, Dᵢ) — exemple : C = 2 ms, P = 10 ms, D = 10 ms <small>La tâche calcule 2 ms, est activée toutes les 10 ms et doit finir 10 ms au plus tard après chaque activation. Au chapitre 1, on écrivait T(C, D, P) : l'ordre des lettres change, le sens est le même.</small></div>
+
+  <h3 class="h3"><span class="sn">4.1</span>Pourquoi découper en plusieurs tâches ?</h3>
+  <p>Exemple du cours : la surveillance d'une installation industrielle est découpée en <b>T1</b> lecture température (P = 10 ms), <b>T2</b> calcul commande (20 ms), <b>T3</b> communication (100 ms), <b>T4</b> surveillance alarme (50 ms). Le schéma ci-dessous les montre. Ce découpage apporte :</p>
+  <div class="grid g3">
+    <div class="card reveal"><span class="idx">1</span><h4>Un logiciel mieux structuré</h4><p>Une tâche = une fonction claire, plus facile à écrire et à tester.</p></div>
+    <div class="card reveal"><span class="idx">2</span><h4>Une meilleure réactivité</h4><p>Une alarme n'attend pas la fin d'une longue communication.</p></div>
+    <div class="card reveal"><span class="idx">3</span><h4>Des tâches indépendantes</h4><p>Chacune avance à son propre rythme, avec sa propre période.</p></div>
+    <div class="card reveal"><span class="idx">4</span><h4>L'usage du multicœur</h4><p>Des tâches séparées peuvent tourner sur des cœurs différents.</p></div>
+    <div class="card reveal"><span class="idx">5</span><h4>Une gestion des priorités</h4><p>On peut dire que T1 passe avant T3.</p></div>
+  </div>
+  <div class="callout danger reveal"><span class="ct">Le revers</span><p>Les tâches partagent le processeur et les données : elles peuvent <b>se perturber mutuellement</b>. Une tâche peut retarder une autre et lui faire rater son échéance (sections 7 et 8).</p></div>
+
+  <figure class="demo" id="d-taches">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Quatre tâches avec des périodes différentes</b><small>20 colonnes = 100 ms ; une colonne = 5 ms. Chaque bloc marque une activation.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+<pre class="code reveal" data-title="Boucle périodique (pseudo-code)">
+while (1) {
+    attendre_prochaine_periode(P);
+    mesurer();        // acquisition
+    calculer();       // traitement
+    commander();      // action
+}
+</pre>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Une tâche a pour paramètres C = 2 ms, D = 10 ms et P = 20 ms. À quels instants est-elle activée si la première activation a lieu à t = 0 ?</p><p><b>Correction :</b> à t = 0, 20, 40, 60 ms… Chaque activation dispose de 2 ms de calcul et doit finir avant l'échéance fixée à 10 ms après son réveil.</p></details>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Repère les tâches périodiques d'un programme et relève leurs paramètres C, D et P.</p></div>
+</section>
+
+<!-- ============================ 5. FORK ============================ -->
+<section class="sec" id="s5">
+  <div class="sec-head">
+    <span class="sec-num">Section 05</span>
+    <h2>Créer un processus : fork()</h2>
+    <p class="lead">Sous Unix/Linux, un processus crée un nouveau processus avec l'appel système <code>fork()</code>. Le processus appelant devient le <b>père</b> ; le nouveau est le <b>fils</b>. Après l'appel, les deux continuent à partir de la même instruction.</p>
+  </div>
+  <div class="grid g3">
+    <div class="card c-green reveal"><span class="kicker">Dans le père</span><p><code>fork()</code> renvoie le <b>PID du fils</b> créé (un entier positif).</p></div>
+    <div class="card c-yellow reveal"><span class="kicker">Dans le fils</span><p><code>fork()</code> renvoie <b>0</b>. C'est ainsi que le fils sait qu'il est le fils.</p></div>
+    <div class="card c-red reveal"><span class="kicker">En cas d'erreur</span><p><code>fork()</code> renvoie <b>-1</b> et aucun nouveau processus n'est créé.</p></div>
+  </div>
+<pre class="code reveal" data-title="Prototype (POSIX)">
+#include &lt;unistd.h&gt;
+pid_t fork(void);     // pid_t = type entier qui contient un PID
+</pre>
+  <div class="tw reveal"><table>
+    <thead><tr><th>Valeur renvoyée</th><th>Signification</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt; 0</code></td><td>Erreur : pas de fils créé</td></tr>
+      <tr><td><code>0</code></td><td>On est dans le processus <b>fils</b></td></tr>
+      <tr><td><code>&gt; 0</code></td><td>On est dans le processus <b>parent</b> ; la valeur est le PID du fils</td></tr>
+    </tbody>
+  </table></div>
+
+  <figure class="demo" id="d-fork">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>fork() : un processus devient deux processus</b><small>Le code continue après fork(), mais chaque processus a sa propre copie de la mémoire.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:360px">
+        <div class="zone" data-s="init" data-c="init" style="left:18%;top:20%;width:64%;height:60%">
+          <span class="zl">Processus initial</span>
+          <div class="procview" style="position:absolute;left:10px;right:10px;top:34px;bottom:10px">
+            <div class="proc-b"><div class="memblk private">code</div><div class="memblk private">données · tas · pile</div></div>
+          </div>
+        </div>
+        <div class="zone" data-s="pere" data-c="pere" style="left:4%;top:16%;width:42%;height:68%">
+          <span class="zl">Père · PID 1200</span>
+          <div class="procview" style="position:absolute;left:9px;right:9px;top:34px;bottom:9px">
+            <div class="proc-b"><div class="memblk private">code · données · tas · pile</div><div class="memblk shared">fork() a renvoyé <b data-v="retP">1201</b></div></div>
+          </div>
+        </div>
+        <div class="zone" data-s="fils" data-c="fils" style="left:54%;top:16%;width:42%;height:68%">
+          <span class="zl">Fils · PID 1201</span>
+          <div class="procview" style="position:absolute;left:9px;right:9px;top:34px;bottom:9px">
+            <div class="proc-b"><div class="memblk private">code · données · tas · pile</div><div class="memblk shared">fork() a renvoyé <b data-v="retF">0</b></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="extras">
+<pre class="code" data-title="13_fork.c">
+#include &lt;stdio.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;sys/types.h&gt;
+
+int main(void) {
+    pid_t pid = fork();                       ⟦f1⟧
+
+    if (pid &lt; 0) {                            ⟦f2⟧
+        perror("fork");
+        return 1;
+    }
+    if (pid == 0) {
+        printf("Fils : PID = %d\n", getpid());
+    } else {
+        printf("Père : PID = %d, fils = %d\n", getpid(), pid);
+    }
+    return 0;                                 ⟦f3⟧
+}
+</pre>
+        <div class="console" data-console data-tab="Terminal"><div class="con-bar">Sortie possible</div><div class="con-b"></div></div>
+      </div>
+    </div>
+  </figure>
+  <div class="callout danger reveal"><span class="ct">Piège</span><p>Après <code>fork()</code>, les deux processus ont des mémoires <b>séparées</b> : si le fils modifie une variable, le père ne voit pas la modification. De plus, l'ordre d'affichage des deux processus n'est <b>pas garanti</b> : il dépend de l'ordonnanceur.</p></div>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Que vaut la valeur de retour de <code>fork()</code> dans le père, dans le fils, et en cas d'échec ?</p><p><b>Correction :</b> dans le père : le PID du fils (positif) ; dans le fils : 0 ; en cas d'échec : -1.</p></details>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Observe la valeur renvoyée par <code>fork()</code> dans le père et dans le fils, puis l'ordre variable des sorties.</p></div>
+</section>
+
+<!-- ============================ 6. PTHREAD ============================ -->
+<section class="sec" id="s6">
+  <div class="sec-head">
+    <span class="sec-num">Section 06</span>
+    <h2>Créer et attendre des threads : pthread</h2>
+    <p class="lead">La bibliothèque POSIX <b>pthread</b> permet de créer des threads dans un même processus. <code>pthread_create()</code> démarre un thread ; <code>pthread_join()</code> attend qu'il se termine.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">pthread_create</span><p><code>pthread_create(&amp;th, NULL, fonction, arg)</code> crée un thread qui exécute <code>fonction(arg)</code>. La fonction doit renvoyer un <code>void *</code> et prendre un <code>void *</code>.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">pthread_join</span><p><code>pthread_join(th, NULL)</code> <b>bloque</b> l'appelant jusqu'à la fin du thread <code>th</code>. C'est indispensable avant de quitter <code>main</code> si on veut attendre les threads créés.</p></div>
+  </div>
+
+  <h3 class="h3"><span class="sn">6.1</span>Les prototypes, paramètre par paramètre</h3>
+<pre class="code reveal" data-title="Prototypes simplifiés · #include &lt;pthread.h&gt;">
+int pthread_create(pthread_t *thread,              // où ranger l'identifiant du thread
+                   const pthread_attr_t *attr,     // attributs (NULL = par défaut)
+                   void *(*start_routine)(void *), // la fonction que le thread exécute
+                   void *arg);                     // l'argument donné à cette fonction
+
+int pthread_join(pthread_t thread,                 // le thread à attendre
+                 void **retval);                   // où ranger sa valeur de retour (NULL = on l'ignore)
+</pre>
+  <div class="tw wide reveal"><table>
+    <thead><tr><th>Paramètre</th><th>Rôle</th><th>Dans l'exemple</th></tr></thead>
+    <tbody>
+      <tr><td><code>thread</code></td><td>Identifiant du thread créé (rempli par la fonction)</td><td><code>&amp;th</code></td></tr>
+      <tr><td><code>attr</code></td><td>Attributs du thread (taille de pile, priorité…)</td><td><code>NULL</code> : valeurs par défaut</td></tr>
+      <tr><td><code>start_routine</code></td><td>Fonction exécutée par le thread : reçoit un <code>void *</code>, renvoie un <code>void *</code></td><td><code>travail</code></td></tr>
+      <tr><td><code>arg</code></td><td>Argument transmis à cette fonction</td><td><code>NULL</code> ou <code>&amp;valeur</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout info reveal"><span class="ct">Un mot sur <code>void *</code></span><p>C'est un <b>pointeur « vers n'importe quoi »</b>. La bibliothèque ne connaît pas le type de ton argument : tu passes une adresse, et dans la fonction tu la reconvertis vers le bon type, par exemple <code>(int *)arg</code>.</p></div>
+  <div class="callout danger reveal"><span class="ct">Attention en temps réel</span><p><code>pthread_join()</code> <b>bloque</b> le thread qui l'appelle, sans limite de temps. Si ce thread a lui-même une échéance, il peut la rater en attendant. On l'utilise donc avec précaution dans une tâche temps réel.</p></div>
+
+  <figure class="demo" id="d-pthread">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>pthread_create() puis pthread_join()</b><small>Le thread principal est bloqué pendant que le thread créé travaille.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:300px">
+        <div class="zone" data-c="zm" style="left:4%;top:18%;width:42%;height:64%"><span class="zl">Thread principal (main)</span></div>
+        <div class="zone" data-c="zt" style="left:54%;top:18%;width:42%;height:64%"><span class="zl">Thread créé</span></div>
+        <div class="tok" data-tok="M" style="--c:var(--t1)">M</div>
+        <div class="tok" data-tok="T" style="--c:var(--t2)">T</div>
+      </div>
+      <div class="extras">
+<pre class="code" data-title="15_pthread_join.c">
+#include &lt;pthread.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;unistd.h&gt;
+
+void *travail(void *arg) {
+    (void)arg;
+    printf("Bonjour depuis le thread !\n");   ⟦t1⟧
+    return NULL;
+}
+
+int main(void) {
+    pthread_t th;
+    pthread_create(&amp;th, NULL, travail, NULL); ⟦m1⟧
+    pthread_join(th, NULL);                     ⟦m2⟧
+    printf("Fin du programme.\n");              ⟦m3⟧
+    return 0;
+}
+</pre>
+        <div class="console" data-console data-tab="Terminal"><div class="con-bar">Sortie</div><div class="con-b"></div></div>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="demo" id="d-multi">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Trois threads avec un identifiant chacun</b><small>Chaque thread reçoit l'adresse de son propre entier <code>id[i]</code>.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:290px">
+        <div class="zone" data-c="t1" style="left:4%;top:14%;width:29%;height:64%">
+          <span class="zl">Thread 1</span>
+          <div class="vlist"><span>arg = &amp;id[0]</span><span>id = 1</span></div>
+        </div>
+        <div class="zone" data-c="t2" style="left:35.5%;top:14%;width:29%;height:64%">
+          <span class="zl">Thread 2</span>
+          <div class="vlist"><span>arg = &amp;id[1]</span><span>id = 2</span></div>
+        </div>
+        <div class="zone" data-c="t3" style="left:67%;top:14%;width:29%;height:64%">
+          <span class="zl">Thread 3</span>
+          <div class="vlist"><span>arg = &amp;id[2]</span><span>id = 3</span></div>
+        </div>
+      </div>
+      <div class="extras">
+<pre class="code" data-title="17_pthreads_multiples.c">
+#include &lt;pthread.h&gt;
+#include &lt;stdio.h&gt;
+
+void *afficher(void *arg) {
+    int id = *(int *)arg;                    ⟦a1⟧
+    printf("Thread %d : id = %d\n", id, id);
+    return NULL;
+}
+
+int main(void) {
+    pthread_t threads[3];
+    int id[3] = {1, 2, 3};
+
+    for (int i = 0; i &lt; 3; i++)
+        pthread_create(&amp;threads[i], NULL, afficher, &amp;id[i]); ⟦a2⟧
+
+    for (int i = 0; i &lt; 3; i++)
+        pthread_join(threads[i], NULL);                      ⟦a3⟧
+    return 0;
+}
+</pre>
+        <div class="console" data-console data-tab="Terminal"><div class="con-bar">Un ordre possible</div><div class="con-b"></div></div>
+      </div>
+    </div>
+  </figure>
+  <div class="callout info reveal"><span class="ct">À retenir</span><p>Le thread reçoit un <code>void *</code>. Pour passer un entier, on passe l'adresse d'un entier et on caste dans la fonction : <code>int id = *(int *)arg;</code>. On passe <code>&amp;id[i]</code> (une case différente par thread), pas l'adresse d'une seule variable réutilisée.</p></div>
+  <div class="callout retenir reveal"><span class="ct">Pourquoi l'ordre d'affichage change ?</span><p>Les threads sont créés dans l'ordre 1, 2, 3, mais c'est l'<b>ordonnanceur</b> qui décide lequel s'exécute en premier. On peut donc voir « Thread 2, Thread 1, Thread 3 » ou tout autre ordre, et un ordre différent à chaque exécution.</p></div>
+
+  <h3 class="h3"><span class="sn">6.2</span>La bibliothèque POSIX Threads et la compilation</h3>
+  <p><b>POSIX</b> est une norme commune aux systèmes de type Unix (Linux, macOS…). Elle définit une API standard pour les threads : <b>POSIX Threads</b>, ou <b>pthreads</b>. Les fonctions principales :</p>
+  <div class="tw wide reveal"><table>
+    <thead><tr><th>Fonction</th><th>Rôle</th><th>Vue où ?</th></tr></thead>
+    <tbody>
+      <tr><td><code>pthread_create()</code></td><td>Créer un thread</td><td>Ce chapitre</td></tr>
+      <tr><td><code>pthread_join()</code></td><td>Attendre la fin d'un thread</td><td>Ce chapitre</td></tr>
+      <tr><td><code>pthread_exit()</code></td><td>Terminer le thread courant (comme un <code>return</code> de sa fonction)</td><td>Citée ici</td></tr>
+      <tr><td><code>pthread_cancel()</code></td><td>Demander l'arrêt d'un autre thread</td><td>Citée ici</td></tr>
+      <tr><td><code>pthread_mutex_lock()</code> / <code>unlock()</code></td><td>Verrouiller / déverrouiller l'accès à une donnée partagée</td><td>Chapitre 3</td></tr>
+      <tr><td><code>pthread_cond_wait()</code> / <code>signal()</code></td><td>Attendre / signaler une condition entre threads</td><td>Chapitre 3</td></tr>
+    </tbody>
+  </table></div>
+<pre class="code reveal" data-title="Compiler un programme qui utilise pthread">
+gcc programme.c -o programme -lpthread    # -lpthread : lier la bibliothèque pthread
+./programme
+</pre>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Pourquoi faut-il appeler <code>pthread_join()</code> avant la fin de <code>main</code> ?</p><p><b>Correction :</b> <code>pthread_join()</code> attend que le thread soit terminé. Sans lui, le processus pourrait se terminer et arrêter tous ses threads avant qu'ils aient fini leur travail.</p></details>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Crée un thread, passe-lui un argument, puis attends sa fin avec <code>pthread_join()</code>.</p></div>
+</section>
+
+<!-- ============================ 7. DATA RACE ============================ -->
+<section class="sec" id="s7">
+  <div class="sec-head">
+    <span class="sec-num">Section 07</span>
+    <h2>Partager des données : la data race</h2>
+    <p class="lead">Les threads partagent la mémoire. Si deux threads accèdent à la même variable en même temps et qu'au moins l'un des deux écrit, le résultat n'est plus prévisible : c'est une <b>data race</b>.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-red reveal"><span class="kicker">Data race</span><p>Deux threads accèdent à la même donnée sans synchronisation, avec au moins une écriture. Le comportement dépend de l'ordre exact d'exécution, qui n'est pas garanti.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Pourquoi ?</span><p><code>compteur++</code> n'est pas <b>atomique</b> (atomique = qui se fait d'un seul bloc, sans pouvoir être coupé). Elle se décompose en <b>lire compteur</b>, <b>ajouter 1</b>, <b>écrire compteur</b>. Un thread peut être interrompu entre deux de ces étapes.</p></div>
+  </div>
+  <div class="callout info reveal"><span class="ct">Le vocabulaire du cours : condition de course</span><p>Le cours appelle ce problème une <b>condition de course</b> (<i>race condition</i>) : le résultat <b>dépend de l'ordre d'exécution</b> de plusieurs threads qui accèdent à une ressource partagée. La <b>data race</b> en est le cas le plus courant : deux accès non protégés à la même variable, dont au moins une écriture. Pour ce chapitre, tu peux voir les deux mots comme le même problème.</p></div>
+  <div class="tw reveal"><table>
+    <thead><tr><th>Thread 1</th><th>Thread 2</th></tr></thead>
+    <tbody>
+      <tr><td>Lire compteur = 0</td><td></td></tr>
+      <tr><td>Ajouter 1</td><td>Lire compteur = 0</td></tr>
+      <tr><td>Écrire 1</td><td>Ajouter 1</td></tr>
+      <tr><td></td><td>Écrire 1</td></tr>
+    </tbody>
+  </table></div>
+  <div class="formula reveal">Résultat : compteur = 1, alors qu'on attendait compteur = 2 <small>Le thread 2 a lu la valeur avant que le thread 1 l'écrive : une mise à jour est perdue.</small></div>
+  <div class="callout danger reveal"><span class="ct">Le problème racine</span><p>Deux threads lisent la même ancienne valeur avant que l'un ait écrit la nouvelle. Chacun incrémente sa copie, puis chacun écrit le même résultat : l'un des deux incréments est <b>perdu</b>. Sans protection, le résultat final n'est pas déterministe.</p></div>
+
+  <figure class="demo" id="d-race">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Deux threads incrémentent la même variable</b><small>Un scénario possible : les deux lisent avant que le premier n'écrive.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:300px">
+        <div class="zone" data-c="z1" style="left:2%;top:10%;width:24%;height:78%"><span class="zl">Thread T1</span></div>
+        <div class="zone" data-c="z2" style="left:74%;top:10%;width:24%;height:78%"><span class="zl">Thread T2</span></div>
+        <div class="box" data-c="mem" style="left:34%;top:18%;width:32%;height:62%">
+          <small>variable partagée</small><code>compteur</code><b class="big" data-v="mem">0</b>
+        </div>
+        <div class="reg" style="left:13%;top:84%">reg1 = <b data-v="r1">?</b></div>
+        <div class="reg" style="left:87%;top:84%">reg2 = <b data-v="r2">?</b></div>
+      </div>
+      <div class="extras">
+<pre class="code" data-title="18_race_condition.c">
+#define NB_TOURS 100000
+int compteur = 0;
+
+void *incrementer(void *arg) {
+    (void)arg;
+    for (int i = 0; i &lt; NB_TOURS; i++)
+        compteur++;                 ⟦r1⟧
+    return NULL;
+}
+</pre>
+        <div class="console" data-console data-tab="Terminal"><div class="con-bar">Sortie illustrative</div><div class="con-b"></div></div>
+      </div>
+    </div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">7.1</span>Labo : prédis la valeur finale</h3>
+  <div class="lab-block reveal" id="lab-race">
+    <p style="margin-top:0">Deux threads font chacun <b>une seule</b> incrémentation de <code>compteur</code>, initialisé à 0. Choisis la valeur finale attendue pour chaque ordre.</p>
+    <div class="lab-grid"></div>
+    <div class="lab-score"><span>Score : <b data-lab-score>0 / 2</b></span><button class="lab-reset" type="button" data-lab-reset>Recommencer</button></div>
+  </div>
+  <div class="callout info reveal"><span class="ct">Suite</span><p>Pour éviter cela, il faut <b>synchroniser</b> les accès : mutex, sémaphores, variables de condition… C'est l'objet du <a href="chapitre3.html">chapitre 3</a>.</p></div>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Deux threads font chacun 1000 incrémentations d'une même variable non protégée. Le résultat final vaut-il toujours 2000 ?</p><p><b>Correction :</b> non. Des mises à jour peuvent être perdues à chaque entrelacement : le résultat n'est pas garanti et peut varier d'une exécution à l'autre.</p></details>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Fais varier le nombre de threads et d'itérations pour observer les valeurs perdues.</p></div>
+</section>
+
+<!-- ============================ 8. MULTICŒUR ============================ -->
+<section class="sec" id="s8">
+  <div class="sec-head">
+    <span class="sec-num">Section 08</span>
+    <h2>Temps réel et multicœur</h2>
+    <p class="lead">Plusieurs cœurs permettent un vrai parallélisme, mais ne garantissent pas à eux seuls le respect des échéances. Il faut aussi tenir compte des priorités, des accès mémoire, des caches, des ressources partagées et de la migration des threads.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">Ordonnancement par priorité</span><p>Sur un cœur, une tâche prioritaire peut interrompre une tâche moins prioritaire. Le temps de réponse dépend des tâches plus prioritaires et de leurs activations.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Multicœur</span><p>Deux threads peuvent s'exécuter simultanément sur deux cœurs. Mais s'ils partagent une donnée, il faut la protéger ; et le cache de chaque cœur peut contenir une copie différente de la mémoire.</p></div>
+  </div>
+
+  <figure class="demo" id="d-rt">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Trois tâches périodiques sur un cœur</b><small>Une colonne = 1 ms. T1 et T2 sont prioritaires, T3 est de basse priorité.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+
+  <figure class="demo" id="d-multicore">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Deux cœurs, une mémoire partagée</b><small>Chaque cœur a son cache ; la cohérence et l'ordre des accès ne sont pas automatiques.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:340px">
+        <div class="zone" data-c="c1" style="left:4%;top:8%;width:42%;height:56%"><span class="zl">Cœur 1</span></div>
+        <div class="zone" data-c="c2" style="left:54%;top:8%;width:42%;height:56%"><span class="zl">Cœur 2</span></div>
+        <div class="box" data-c="cache1" style="left:8%;top:38%;width:34%;height:18%"><small>cache local</small><b data-v="c1v">x = 0</b></div>
+        <div class="box" data-c="cache2" style="left:58%;top:38%;width:34%;height:18%"><small>cache local</small><b data-v="c2v">x = 0</b></div>
+        <div class="box" data-c="mem" style="left:28%;top:74%;width:44%;height:20%"><small>mémoire partagée</small><b data-v="mem">x = 0</b></div>
+        <div class="tok" data-tok="A" style="--c:var(--t1)">A</div>
+        <div class="tok" data-tok="B" style="--c:var(--t2)">B</div>
+      </div>
+    </div>
+  </figure>
+  <div class="grid g3">
+    <div class="card reveal"><span class="kicker">Mémoire concurrente</span><p>Deux cœurs peuvent lire et écrire la mémoire partagée en même temps : une protection est nécessaire.</p></div>
+    <div class="card reveal"><span class="kicker">Cohérence des caches</span><p>Les caches doivent rester cohérents, mais une écriture n'est pas visible instantanément par tous les cœurs.</p></div>
+    <div class="card reveal"><span class="kicker">Migration</span><p>Un thread peut passer d'un cœur à un autre ; son contexte est déplacé et son cache local change.</p></div>
+  </div>
+  <div class="callout retenir reveal"><span class="ct">Déterminisme temporel</span><p>En temps réel, on ne peut pas se contenter d'une moyenne : il faut borner le <b>pire cas</b>. Plus de cœurs augmente le débit, mais ne supprime ni les contentions, ni les délais d'accès mémoire, ni les aléas d'ordonnancement.</p></div>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Ajouter des cœurs garantit-il toujours que toutes les échéances seront respectées ?</p><p><b>Correction :</b> non. Cela dépend de l'ordonnancement, des priorités, des ressources partagées, des accès mémoire et des synchronisations. Le multicœur peut même rendre les entrelacements plus nombreux.</p></details>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Compare une exécution sur un cœur et sur plusieurs cœurs, puis analyse le respect des échéances.</p></div>
+</section>
+
+<!-- ============================ 9. APPLICATIONS ============================ -->
+<section class="sec" id="s9">
+  <div class="sec-head">
+    <span class="sec-num">Section 09</span>
+    <h2>Domaines d'application</h2>
+    <p class="lead">Les mêmes notions — processus, threads, tâches périodiques, partage de ressources — se retrouvent dans de nombreux domaines. Ce qui change, ce sont les fréquences, les échéances et les conséquences d'un retard.</p>
+  </div>
+
+  <figure class="demo" id="d-applications">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Cinq domaines, quatre tâches typiques</b><small>Choisis un domaine pour voir ses activités et leurs contraintes.</small></div>
+      <div class="scen" id="app-tabs"></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:360px">
+        <div class="box" data-c="dom" style="left:5%;top:6%;width:90%;height:18%"><small>Domaine</small><b data-v="dom">Industrie</b></div>
+        <div class="box" style="left:5%;top:32%;width:42%;height:24%"><small>Tâche 1</small><span class="small" style="font-weight:700;line-height:1.3" data-v="t1">—</span></div>
+        <div class="box" style="left:53%;top:32%;width:42%;height:24%"><small>Tâche 2</small><span class="small" style="font-weight:700;line-height:1.3" data-v="t2">—</span></div>
+        <div class="box" style="left:5%;top:62%;width:42%;height:24%"><small>Tâche 3</small><span class="small" style="font-weight:700;line-height:1.3" data-v="t3">—</span></div>
+        <div class="box" style="left:53%;top:62%;width:42%;height:24%"><small>Tâche 4</small><span class="small" style="font-weight:700;line-height:1.3" data-v="t4">—</span></div>
+      </div>
+    </div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">9.1</span>Labo : reconnais le domaine</h3>
+  <div class="lab-block reveal" id="lab-domain">
+    <p style="margin-top:0">Pour chaque mission, choisis le domaine le plus probable.</p>
+    <div class="lab-grid"></div>
+    <div class="lab-score"><span>Score : <b data-lab-score>0 / 5</b></span><button class="lab-reset" type="button" data-lab-reset>Recommencer</button></div>
+  </div>
+  <div class="tw wide reveal"><table>
+    <thead><tr><th>Domaine</th><th>Les threads du cours</th><th>Pourquoi le temps compte</th></tr></thead>
+    <tbody>
+      <tr><th>Systèmes industriels</th><td>Acquisition des capteurs, commande des actionneurs, surveillance, communication industrielle</td><td>Une réaction trop tardive peut abîmer une installation.</td></tr>
+      <tr><th>Robotique</th><td>Acquisition caméra, traitement d'image, localisation, commande des moteurs</td><td>Le robot doit corriger son mouvement avant de se retrouver dans une situation dangereuse.</td></tr>
+      <tr><th>Automobile</th><td>Contrôle moteur, systèmes de freinage, assistance à la conduite, communication <b>CAN</b> (le réseau qui relie les calculateurs d'une voiture)</td><td>Le freinage et la stabilité dépendent d'échéances strictes.</td></tr>
+      <tr><th>IoT et embarqué</th><td>Acquisition, traitement, communication réseau, gestion de l'énergie</td><td>Les ressources sont limitées et il faut réagir aux événements.</td></tr>
+      <tr><th>Imagerie médicale</th><td>Acquisition des données, prétraitement, segmentation (découper l'image en zones), classification, affichage</td><td>Le résultat doit être disponible dans un délai compatible avec l'examen.</td></tr>
+    </tbody>
+  </table></div>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Dans quels domaines une échéance ratée peut-elle avoir des conséquences graves pour une personne ou un équipement ?</p><p><b>Correction :</b> par exemple l'automobile (ABS, contrôle moteur), la robotique, l'industrie et certains dispositifs médicaux. Le temps réel <b>dur</b> concerne les systèmes où un retard peut provoquer une défaillance grave.</p></details>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Associe des applications concrètes à leurs contraintes temporelles dominantes.</p></div>
+</section>
+
+<!-- ============================ 10. SYNTHÈSE ============================ -->
+<section class="sec" id="s10">
+  <div class="sec-head">
+    <span class="sec-num">Section 10</span>
+    <h2>Synthèse et pièges fréquents</h2>
+    <p class="lead">Le tableau à garder sous les yeux, puis les confusions à éviter.</p>
+  </div>
+  <div class="tw wide reveal"><table>
+    <thead><tr><th>Critère</th><th>Processus</th><th>Threads</th></tr></thead>
+    <tbody>
+      <tr><th>Mémoire</th><td>Espace mémoire propre, isolé</td><td>Même espace mémoire dans un processus</td></tr>
+      <tr><th>Création</th><td><code>fork()</code>, coûteuse</td><td><code>pthread_create()</code>, plus légère</td></tr>
+      <tr><th>Partage</th><td>Nécessite une communication explicite</td><td>Code, global, tas, fichiers partagés</td></tr>
+      <tr><th>Propre à chacun</th><td>Tout l'espace mémoire</td><td>Pile, registres, compteur de programme</td></tr>
+      <tr><th>Risque principal</th><td>Communication à organiser</td><td>Data race si accès concurrents non protégés</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="h3"><span class="sn">10.1</span>Les 5 erreurs fréquentes</h3>
+  <div class="grid g2">
+    <div class="card c-red reveal"><span class="kicker">Erreur 1</span><h4>« Thread = processus léger, donc tout est partagé »</h4><p>Faux. La mémoire du processus est partagée, mais chaque thread a sa propre pile et ses propres registres.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Erreur 2</span><h4>« fork() partage la mémoire entre père et fils »</h4><p>Faux. Le fils reçoit une copie séparée de l'espace mémoire. Une variable modifiée dans l'un ne change pas l'autre.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Erreur 3</span><h4>« Concurrence = parallélisme »</h4><p>Faux. Sur un seul cœur, deux threads sont concurrents mais pas parallèles. Le parallélisme exige plusieurs cœurs.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Erreur 4</span><h4>« Plus de cœurs = échéances garanties »</h4><p>Faux. Les accès mémoire, les caches, les ressources partagées et l'ordonnancement peuvent encore retarder une tâche.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Erreur 5</span><h4>« Le résultat d'une data race est toujours le même »</h4><p>Faux. L'entrelacement des threads varie : le résultat peut changer d'une exécution à l'autre.</p></div>
+  </div>
+  <h3 class="h3"><span class="sn">10.2</span>Les 4 concepts du chapitre</h3>
+  <div class="tw reveal"><table>
+    <thead><tr><th>Concept</th><th>Rôle</th></tr></thead>
+    <tbody>
+      <tr><th>Processus</th><td>Instance indépendante d'un programme</td></tr>
+      <tr><th>Thread</th><td>Unité d'exécution au sein d'un processus</td></tr>
+      <tr><th>Concurrence</th><td>Progression de plusieurs activités</td></tr>
+      <tr><th>Parallélisme</th><td>Exécution simultanée de plusieurs activités</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout retenir reveal"><span class="ct">L'idée fondamentale du cours</span><p>La concurrence permet de <b>structurer</b> l'application en plusieurs activités, mais elle introduit des problèmes de <b>synchronisation</b> et de <b>partage des ressources</b>. Il faut les maîtriser pour garantir un comportement <b>correct et prévisible</b>.</p></div>
+  <div class="key reveal"><span class="kt">La phrase à garder</span><p>Un processus possède sa propre mémoire ; ses threads partagent cette mémoire mais ont chacun leur pile et leur position d'exécution. Cette proximité permet la concurrence et le parallélisme… à condition de protéger les accès aux données partagées.</p></div>
+  <div class="callout info reveal"><span class="ct">Dans le TP</span><p>Récapitule les mécanismes et vérifie que tu sais choisir entre processus et thread selon le besoin de mémoire partagée.</p></div>
+
+  <h3 class="h3"><span class="sn">C</span>Tester les exemples en vrai</h3>
+<pre class="code reveal" data-title="terminal · exemples_C/chapitre2">
+cd exemples_C/chapitre2 &amp;&amp; make
+./13_fork                    # père : PID du fils ; fils : 0
+./14_pthread_create          # le thread créé s'exécute après le retrait de main
+./15_pthread_join            # « Fin du programme. » toujours après le thread
+./16_pthread_arg             # entier passé par adresse puis déréférencé
+./17_pthreads_multiples      # ordre des trois threads variable
+./18_race_condition          # compteur final souvent inférieur à 200000
+</pre>
+</section>
+
+<!-- ============================ RÉVISION ============================ -->
+<section class="sec" id="revision">
+  <div class="sec-head">
+    <span class="sec-num">Révision</span>
+    <h2>Cartes de révision</h2>
+    <p class="lead">Lis la question, réponds dans ta tête, puis retourne la carte.</p>
+  </div>
+  <div id="fc"></div>
+</section>
+
+<!-- ============================ QUIZ ============================ -->
+<section class="sec" id="quiz">
+  <div class="sec-head">
+    <span class="sec-num">Évaluation</span>
+    <h2>Quiz du chapitre 2</h2>
+    <p class="lead">33 questions corrigées et expliquées : processus, threads, fork, pthread, condition de course. Après une première passe, clique sur « Refaire mes erreurs » jusqu'à ne plus en avoir. Ton meilleur score est enregistré sur cet appareil.</p>
+  </div>
+  <div id="quizbox"></div>
+
+  <nav class="nextprev">
+    <a class="np" href="chapitre1.html"><small>← Chapitre précédent</small><b>01 · Systèmes temps réel</b></a>
+    <a class="np r" href="chapitre3.html"><small>Chapitre suivant →</small><b>03 · Synchronisation</b></a>
+  </nav>
+  <footer class="foot"><span>Chapitre 2 — Processus, threads et concurrence</span><span>Contenu conforme au support du cours.</span></footer>
+</section>
+
+</div></main>
+
+<aside class="rail" aria-label="Dans cette section">
+  <div class="rail-box"><div class="rail-t">Dans cette section</div><div id="rail-sec" style="font:700 14px var(--display);margin-bottom:10px"></div><ul class="rail-toc" id="rail-toc"></ul></div>
+  <div class="rail-box"><div class="rail-t">Progression</div><div class="rail-card"><div class="big"><span data-seen>0</span><small> / <span data-total>13</span> sections</small></div><div class="bar"><i></i></div><div class="small">Meilleur quiz : <b data-best="ch2" data-of="33">—</b></div></div></div>
+  <div class="rail-box"><div class="rail-links"><a href="#revision">Cartes de révision <span>→</span></a><a href="#quiz">Quiz <span>→</span></a></div></div>
+</aside>
+</div>
+
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+const {Demo, Gantt, Quiz, Flashcards, esc} = PTR;
+const C1 = 'var(--t1)', C2 = 'var(--t2)', C3 = 'var(--t3)', C4 = 'var(--t4)';
+
+/* ---------- d-proc : processus vs threads ---------- */
+Demo('d-proc', null, {scenarios:[
+  {steps:[
+    {show:{proc:1,thr:0},c:{p1:'',p2:''},txt:"<b>Deux processus</b> P1 et P2 exécutent le même programme. Chacun possède son propre espace mémoire."},
+    {c:{p1:'active'},txt:"<b>P1</b> a son code, ses données globales, son tas et sa pile. Il ne voit pas directement la mémoire de P2."},
+    {c:{p1:'',p2:'active'},txt:"<b>P2</b> possède un espace distinct : modifier une variable dans P1 ne change rien dans P2."},
+    {c:{p1:'ok',p2:'ok'},txt:"Le processus est l'unité de <b>protection</b> : le système d'exploitation isole les mémoires. Pour communiquer, il faut un mécanisme explicite."}
+  ]},
+  {steps:[
+    {show:{proc:0,thr:1},c:{shared:'',t1:'',t2:''},txt:"Les threads T1 et T2 vivent dans <b>un même processus</b>. Ils partagent la même mémoire."},
+    {c:{shared:'active'},txt:"Mémoire partagée : <b>code</b>, <b>données globales</b>, <b>tas</b> et <b>fichiers ouverts</b>."},
+    {c:{shared:'',t1:'active'},txt:"<b>T1</b> possède en propre sa <b>pile</b>, ses <b>registres</b> et son <b>compteur de programme</b> : sa position d'exécution."},
+    {c:{t1:'',t2:'active'},txt:"<b>T2</b> a aussi sa propre pile et ses propres registres. Il voit pourtant les mêmes données partagées que T1."},
+    {c:{shared:'active',t1:'ok',t2:'ok'},txt:"Conséquence : deux threads peuvent lire et modifier la même variable en même temps. Sans protection, c'est la <b>data race</b> (section 07)."}
+  ]}
+]});
+
+/* ---------- d-conc : concurrence vs parallélisme ---------- */
+Demo('d-conc', null, {scenarios:[
+  {steps:[
+    {pos:{A:[12,42],B:[12,68]},st:{A:'wait',B:'wait'},c:{ready:'active',core1:'',core2:''},txt:"Deux threads A et B sont prêts. Avec <b>un seul cœur</b>, une seule instruction s'exécute à la fois."},
+    {pos:{A:[46,50],B:[12,68]},st:{A:'run',B:'wait'},c:{ready:'',core1:'active'},txt:"<b>A</b> s'exécute sur le cœur 1. <b>B</b> attend son tour : il est prêt, mais pas élu."},
+    {pos:{A:[12,42],B:[46,50]},st:{A:'wait',B:'run'},c:{core1:'active'},txt:"L'ordonnanceur alterne : <b>B</b> s'exécute à son tour. Les deux progressent <b>concurremment</b>, pas simultanément."},
+    {txt:"Concurrence : plusieurs tâches avancent pendant la même période. Sur un seul cœur, leur exécution est <b>entrelacée</b>."}
+  ]},
+  {steps:[
+    {pos:{A:[12,42],B:[12,68]},st:{A:'wait',B:'wait'},c:{ready:'active',core1:'',core2:''},txt:"Mêmes threads A et B, mais cette fois avec <b>deux cœurs</b>."},
+    {pos:{A:[46,50],B:[81,50]},st:{A:'run',B:'run'},c:{ready:'',core1:'active',core2:'active'},txt:"A sur le cœur 1 et B sur le cœur 2 : les deux s'exécutent <b>réellement en même temps</b>."},
+    {st:{A:'done',B:'done'},c:{core1:'ok',core2:'ok'},txt:"C'est le <b>parallélisme</b>. Le temps total peut diminuer si les tâches sont indépendantes — mais il faut protéger leur mémoire commune."}
+  ]}
+]});
+
+/* ---------- d-taches : quatre tâches périodiques ---------- */
+(function(){
+  const cells = [];
+  // T1 température : P = 10 ms -> une activation toutes les 2 colonnes (colonne = 5 ms)
+  for (let t = 0; t < 20; t += 2) cells.push(['T1', t, 'run', 1]);
+  // T2 commande : P = 20 ms -> toutes les 4 colonnes
+  for (let t = 0; t < 20; t += 4) cells.push(['T2', t, 'run', 2]);
+  // T3 communication : P = 100 ms -> une activation sur 100 ms
+  cells.push(['T3', 0, 'run', 3]);
+  // T4 alarme : P = 50 ms -> deux activations sur 100 ms
+  for (let t = 0; t < 20; t += 10) cells.push(['T4', t, 'run', 4]);
+  Gantt('d-taches', {
+    n:20,
+    rows:[
+      {id:'T1', p:'température · P=10 ms', c:C1},
+      {id:'T2', p:'commande · P=20 ms', c:C2},
+      {id:'T3', p:'communication · P=100 ms', c:C3},
+      {id:'T4', p:'alarme · P=50 ms', c:C4}
+    ],
+    cells,
+    steps:[
+      {txt:"Quatre tâches périodiques. <b>20 colonnes = 100 ms</b>, donc une colonne vaut 5 ms."},
+      {txt:"<b>T1 température</b> : P = 10 ms. Elle est activée toutes les 2 colonnes, soit à 0, 10, 20… ms."},
+      {txt:"<b>T2 commande</b> : P = 20 ms. Une activation toutes les 4 colonnes, soit à 0, 20, 40… ms."},
+      {txt:"<b>T3 communication</b> : P = 100 ms. Une seule activation sur cette fenêtre de 100 ms."},
+      {txt:"<b>T4 alarme</b> : P = 50 ms. Deux activations sur 100 ms, à 0 et 50 ms. Les périodes peuvent être très différentes."}
+    ]
+  });
+})();
+
+/* ---------- d-fork : fork() ---------- */
+Demo('d-fork', [
+  {show:{init:1,pere:0,fils:0},c:{init:''},v:{retP:'?',retF:'?'},hl:['f1'],out:['$ ./13_fork'],
+   txt:"Avant <code>fork()</code>, il n'y a qu'un seul processus : le père. Il possède son code, ses données, son tas et sa pile."},
+  {show:{init:0,pere:1,fils:1},c:{pere:'active',fils:'active'},v:{retP:'1201',retF:'0'},hl:['f1','f2'],
+   txt:"<code>fork()</code> crée une copie du processus. Le père reçoit le <b>PID du fils</b> (1201) ; le fils reçoit <b>0</b>. Chacun continue après l'appel."},
+  {hl:['f3'],c:{pere:'ok',fils:'ok'},out:['Père : PID = 1200, fils = 1201','Fils : PID = 1201'],
+   txt:"Les deux processus ont maintenant des mémoires <b>séparées</b>. L'ordre des deux affichages peut s'inverser : il dépend de l'ordonnanceur."},
+  {txt:"Si le fils modifie une variable, le père ne voit pas la modification : après <code>fork()</code>, chaque processus travaille sur sa propre copie."}
+]);
+
+/* ---------- d-pthread : create / join ---------- */
+Demo('d-pthread', [
+  {pos:{M:[25,50],T:[75,50]},st:{M:'run',T:'wait'},lab:{T:'pas encore créé'},c:{zm:'active',zt:''},hl:['m1'],out:['$ ./15_pthread_join'],
+   txt:"Au départ, seul le thread principal existe. Il appelle <code>pthread_create(&amp;th, NULL, travail, NULL)</code>."},
+  {st:{M:'run',T:'run'},lab:{T:'actif'},c:{zt:'active'},hl:['t1'],
+   txt:"Le nouveau thread <b>T</b> démarre et exécute la fonction <code>travail</code>. Le thread principal continue de son côté."},
+  {st:{M:'blocked',T:'done'},lab:{T:'terminé'},c:{zm:'',zt:'ok'},hl:['m2'],out:['+Bonjour depuis le thread !'],
+   txt:"<b>T</b> affiche « Bonjour depuis le thread ! » puis se termine. Pendant ce temps, <code>main</code> a appelé <code>pthread_join()</code> et il est <b>bloqué</b> en attendant sa fin."},
+  {st:{M:'done',T:'done'},lab:{T:'terminé'},c:{zm:'ok',zt:'ok'},hl:['m3'],out:['Fin du programme.'],
+   txt:"T est terminé : <code>pthread_join()</code> débloque le thread principal, qui affiche « Fin du programme. » puis se termine."}
+]);
+
+/* ---------- d-multi : trois threads et leurs arguments ---------- */
+Demo('d-multi', [
+  {c:{t1:'',t2:'',t3:''},hl:['a2'],out:['$ ./17_pthreads_multiples'],
+   txt:"On crée <b>trois threads</b> dans un tableau. Le tableau <code>id[3] = {1, 2, 3}</code> donne un identifiant différent à chacun."},
+  {c:{t1:'active',t2:'active',t3:'active'},hl:['a2'],
+   txt:"À chaque création, on passe <code>&amp;id[i]</code> : l'adresse de la case correspondante. Chaque thread reçoit donc un pointeur vers <b>son propre</b> entier."},
+  {c:{t1:'',t2:'active',t3:''},hl:['a1'],out:['+Thread 2 : id = 2'],
+   txt:"Un ordonnancement possible : le thread d'identifiant 2 s'exécute en premier. Dans la fonction, <code>*(int *)arg</code> lit la valeur pointée."},
+  {c:{t1:'active',t2:'ok',t3:''},hl:['a1'],out:['+Thread 1 : id = 1'],
+   txt:"Puis le thread 1 s'exécute à son tour. L'ordre n'est pas celui de la boucle de création : il n'est <b>pas garanti</b>."},
+  {c:{t1:'ok',t2:'ok',t3:'active'},hl:['a1'],out:['+Thread 3 : id = 3'],
+   txt:"Enfin le thread 3 s'exécute. Une autre exécution pourrait donner 1, 3, 2 ou 3, 1, 2…"},
+  {c:{t1:'ok',t2:'ok',t3:'ok'},hl:['a3'],
+   txt:"<code>main</code> appelle <code>pthread_join()</code> sur les trois threads avant de quitter. Sans cela, le programme pourrait se terminer avant leur fin."}
+]);
+
+/* ---------- d-race : lost update ---------- */
+Demo('d-race', [
+  {c:{z1:'',z2:'',mem:''},v:{mem:'0',r1:'?',r2:'?'},out:['$ ./18_race_condition'],
+   txt:"Deux threads incrémentent la même variable partagée. Chaque incrémentation se décompose en <b>lire</b>, <b>calculer</b>, <b>écrire</b>."},
+  {c:{z1:'active'},v:{r1:'0'},hl:['r1'],
+   txt:"<b>T1 lit</b> la valeur de <code>compteur</code> : il obtient 0 et la copie dans son registre."},
+  {c:{z1:'',z2:'active'},v:{r2:'0'},hl:['r1'],
+   txt:"Avant que T1 n'écrive, <b>T2 lit</b> à son tour la valeur encore égale à 0."},
+  {c:{z2:'',z1:'active'},v:{mem:'1',r1:'1'},hl:['r1'],
+   txt:"<b>T1 écrit</b> 1 en mémoire : son incrémentation est prise en compte."},
+  {c:{z1:'',z2:'active'},v:{mem:'1',r2:'1'},hl:['r1'],
+   txt:"<b>T2 écrit</b> à son tour 1, car il avait lu 0. L'écriture de T1 est <b>écrasée</b> : l'incrémentation de T2 est perdue."},
+  {c:{z1:'bad',z2:'bad',mem:'bad'},out:['#Attendu : 200000','!Compteur final : 100003'],
+   txt:"Résultat : 1 au lieu de 2. Sur un vrai programme avec 200 000 incrémentations, on peut obtenir par exemple <b>100003</b> au lieu de <b>200000</b>. Le résultat n'est pas déterministe."}
+]);
+
+/* ---------- d-rt : trois tâches sur un cœur ---------- */
+(function(){
+  const cells = [];
+  const add = (r, from, to, st, kind) => { for (let t = from; t < to; t++) cells.push([r, t, kind || 'run', st]); };
+  add('T1', 0, 1, 1);
+  add('T2', 1, 3, 2);
+  add('T3', 3, 8, 2);
+  add('T1', 10, 11, 3);
+  add('T1', 20, 21, 4);
+  cells.push(['T2', 20, 'ready', 4]);
+  add('T2', 21, 23, 5);
+  Gantt('d-rt', {
+    n:24,
+    rows:[
+      {id:'T1', p:'C=1 · P=10 · haute', c:C1},
+      {id:'T2', p:'C=2 · P=20 · haute', c:C2},
+      {id:'T3', p:'C=5 · P=100 · basse', c:C3}
+    ],
+    cells,
+    steps:[
+      {txt:"Trois tâches périodiques sur un cœur. T1 et T2 sont de priorité haute, T3 de priorité basse. Une colonne = 1 ms."},
+      {txt:"t = 0 : T1 est prioritaire et s'exécute de 0 à 1 ms. T2, pourtant prioritaire aussi, attend son tour."},
+      {txt:"T2 s'exécute de 1 à 3 ms. Ensuite T3, moins prioritaire, utilise le processeur de 3 à 8 ms."},
+      {txt:"t = 10 : T1 se réactive et reprend le processeur de 10 à 11 ms."},
+      {txt:"t = 20 : T1 se réactive encore. T2 est aussi prête (cellule pointillée) mais attend car T1 est plus prioritaire."},
+      {txt:"T1 a fini : T2 s'exécute de 21 à 23 ms. Le respect des échéances dépend des priorités et des temps de réponse, pas seulement de C."}
+    ]
+  });
+})();
+
+/* ---------- d-multicore : caches, cohérence, migration ---------- */
+Demo('d-multicore', [
+  {pos:{A:[22,32],B:[72,32]},st:{A:'run',B:'run'},c:{c1:'active',c2:'active',cache1:'',cache2:'',mem:''},v:{c1v:'x = 0',c2v:'x = 0',mem:'x = 0'},
+   txt:"Deux threads A et B sur deux cœurs : ils s'exécutent <b>simultanément</b> et partagent la même mémoire."},
+  {c:{c1:'active',c2:'active',cache1:'ok'},v:{c1v:'x = 1'},st:{A:'run',B:'run'},
+   txt:"Chaque cœur travaille d'abord sur son <b>cache local</b>. A écrit <code>x = 1</code> dans le cache du cœur 1 ; la mémoire principale contient encore 0."},
+  {c:{c1:'',c2:'',cache1:'ok',cache2:'ok',mem:'ok'},v:{c1v:'x = 1',c2v:'x = 1',mem:'x = 1'},
+   txt:"La <b>cohérence des caches</b> fait converger les copies : les deux cœurs finissent par voir <code>x = 1</code>. Mais l'ordre exact des accès n'est pas garanti."},
+  {pos:{A:[72,32],B:[72,32]},st:{A:'run',B:'wait'},c:{c1:'',c2:'active'},v:{c1v:'x = 1',c2v:'x = 1',mem:'x = 1'},
+   txt:"Un thread peut aussi <b>migrer</b> d'un cœur à un autre. Son contexte (pile, registres, PC) suit, mais son cache local change : le temps d'accès n'est pas le même."},
+  {txt:"Conclusion : le multicœur apporte du parallélisme, mais le temps réel exige de borner le <b>pire cas</b> : contentions, cohérence, migration et ordonnancement font partie du problème."}
+]);
+
+/* ---------- d-applications : cinq domaines ---------- */
+(function(){
+  const APPS = [
+    {dom:"Industrie", tasks:[
+      {t:"Surveiller la température d'un four", x:"Une alarme doit réagir avant la surchauffe."},
+      {t:"Réguler le débit d'un procédé", x:"La régulation doit rester stable et régulière."},
+      {t:"Détecter une anomalie", x:"Le diagnostic peut être moins fréquent que la régulation."},
+      {t:"Communiquer avec la supervision", x:"Les mesures remontent vers un système central."}
+    ]},
+    {dom:"Robotique", tasks:[
+      {t:"Lire les capteurs de position", x:"La position doit être connue souvent et rapidement."},
+      {t:"Calculer la trajectoire", x:"Le calcul suivant la mesure doit arriver à temps."},
+      {t:"Commander les moteurs", x:"Une commande tardive déstabilise le mouvement."},
+      {t:"Éviter les obstacles", x:"La sécurité exige une réaction rapide aux événements."}
+    ]},
+    {dom:"Automobile", tasks:[
+      {t:"Mesurer la vitesse des roues", x:"L'ABS a besoin de mesures fréquentes."},
+      {t:"Calculer le freinage ABS", x:"Un retard peut provoquer le blocage des roues."},
+      {t:"Gérer la batterie", x:"La surveillance est périodique et moins critique."},
+      {t:"Communiquer avec le tableau de bord", x:"L'affichage peut être moins prioritaire que la sécurité."}
+    ]},
+    {dom:"IoT / embarqué", tasks:[
+      {t:"Lire un capteur de température", x:"L'acquisition suit un rythme régulier."},
+      {t:"Envoyer la mesure par radio", x:"La communication dépend du réseau et doit être bornée."},
+      {t:"Économiser l'énergie", x:"Les ressources sont limitées : il faut endormir le système entre deux mesures."},
+      {t:"Réagir à un seuil d'alarme", x:"Un événement critique doit être traité rapidement."}
+    ]},
+    {dom:"Imagerie médicale", tasks:[
+      {t:"Acquérir les images", x:"L'acquisition doit être synchronisée avec l'appareil."},
+      {t:"Reconstruire l'image", x:"Le calcul peut être long mais doit finir dans un délai utile."},
+      {t:"Détecter une anomalie", x:"Le résultat aide le médecin sans le remplacer."},
+      {t:"Afficher le résultat au médecin", x:"L'affichage doit être disponible au bon moment."}
+    ]}
+  ];
+  const scens = APPS.map(a => {
+    const steps = [{
+      v:{dom:a.dom,t1:'—',t2:'—',t3:'—',t4:'—'},
+      txt:'<b>'+a.dom+'</b> : plusieurs tâches coexistent avec des périodes et des échéances différentes.'
+    }];
+    a.tasks.forEach((task, i) => {
+      const v = {}; v['t'+(i+1)] = task.t;
+      steps.push({v, txt:'<b>'+esc(task.t)+'</b> — '+task.x});
+    });
+    return {steps};
+  });
+  const tabs = document.getElementById('app-tabs');
+  if (tabs) tabs.innerHTML = APPS.map((a,k) => '<button type="button" class="'+(k===0?'on':'')+'">'+esc(a.dom)+'</button>').join('');
+  Demo('d-applications', null, {scenarios:scens});
+})();
+
+/* ---------- Labo 1 : prédire la valeur après deux incrémentations ---------- */
+function initLab(boxId, items, scoreTotal){
+  const box = document.getElementById(boxId); if (!box) return;
+  const grid = box.querySelector('.lab-grid'), scoreEl = box.querySelector('[data-lab-score]');
+  let score = 0, done = new Set();
+  function build(){
+    score = 0; done = new Set(); scoreEl.textContent = '0 / ' + items.length;
+    grid.innerHTML = items.map((it, k) =>
+      '<div class="lab-item" data-k="' + k + '"><h4>' + esc(it.t) + '</h4><p>' + it.d + '</p>' +
+      '<div class="lab-opts">' + it.o.map(o => '<button type="button" class="lab-opt" data-v="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div>' +
+      '<div class="lab-fb"></div></div>').join('');
+    grid.querySelectorAll('.lab-item').forEach(card => {
+      card.querySelectorAll('.lab-opt').forEach(b => b.addEventListener('click', () => {
+        const k = +card.dataset.k, it = items[k]; if (done.has(k)) return;
+        const ok = b.dataset.v === it.a; done.add(k);
+        if (ok) { score++; scoreEl.textContent = score + ' / ' + items.length; }
+        card.querySelectorAll('.lab-opt').forEach(x => { x.disabled = true; if (x.dataset.v === it.a) x.classList.add('good'); });
+        if (!ok) b.classList.add('bad');
+        const fb = card.querySelector('.lab-fb');
+        fb.className = 'lab-fb show ' + (ok ? 'ok' : 'no');
+        fb.innerHTML = (ok ? '<b>Exact.</b> ' : '<b>Non.</b> ') + it.e;
+      }));
+    });
+  }
+  box.querySelector('[data-lab-reset]').addEventListener('click', build);
+  build();
+}
+
+initLab('lab-race', [
+  {t:'Exécution séquentielle', d:'T1 lit 0, calcule 1, écrit 1. Puis T2 lit 1, calcule 2, écrit 2.', o:['0','1','2'], a:'2', e:'Les deux incrémentations sont appliquées l\'une après l\'autre : la valeur finale est <b>2</b>.'},
+  {t:'Entrelacement : lecture / lecture / écriture / écriture', d:'T1 lit 0, T2 lit 0, T1 écrit 1, T2 écrit 1.', o:['0','1','2'], a:'1', e:'Les deux threads ont lu 0 avant qu\'une écriture n\'ait lieu. La deuxième écriture écrase la première : valeur finale <b>1</b>.'}
+], 2);
+
+/* ---------- Labo 2 : reconnaître le domaine ---------- */
+initLab('lab-domain', [
+  {t:'Réguler un four et déclencher une alarme de surchauffe', d:'Une installation industrielle pilote un procédé et surveille ses seuils.', o:['Industrie','Robotique','Automobile','IoT / embarqué','Imagerie médicale'], a:'Industrie', e:'Régulation et supervision d\'un procédé : domaine <b>industrie</b>.'},
+  {t:'Un drone calcule sa trajectoire et commande ses moteurs', d:'Il doit se déplacer sans heurter les obstacles.', o:['Industrie','Robotique','Automobile','IoT / embarqué','Imagerie médicale'], a:'Robotique', e:'Perception, trajectoire et commande de moteurs : domaine <b>robotique</b>.'},
+  {t:'Une voiture déclenche le freinage ABS', d:'Il faut éviter le blocage des roues lors d\'un freinage.', o:['Industrie','Robotique','Automobile','IoT / embarqué','Imagerie médicale'], a:'Automobile', e:'Sécurité embarquée d\'un véhicule : domaine <b>automobile</b>.'},
+  {t:'Un capteur envoie sa mesure par radio en économisant sa batterie', d:'Le dispositif est autonome et communique par un réseau sans fil.', o:['Industrie','Robotique','Automobile','IoT / embarqué','Imagerie médicale'], a:'IoT / embarqué', e:'Capteur connecté, énergie limitée, communication radio : <b>IoT / embarqué</b>.'},
+  {t:'Un scanner reconstruit une image et l\'affiche au médecin', d:'Le résultat aide au diagnostic à partir d\'images acquises.', o:['Industrie','Robotique','Automobile','IoT / embarqué','Imagerie médicale'], a:'Imagerie médicale', e:'Acquisition et reconstruction d\'images pour le soin : <b>imagerie médicale</b>.'}
+], 5);
+
+/* ---------- Cartes de révision ---------- */
+Flashcards('fc', [
+  {k:'Processus', q:'Qu\'est-ce qu\'un processus ?', a:'Un <b>programme en cours d\'exécution</b>. Il possède son propre espace mémoire, un PID et des ressources.'},
+  {k:'Thread', q:'Qu\'est-ce qu\'un thread ?', a:'Une <b>unité d\'exécution</b> à l\'intérieur d\'un processus. Plusieurs threads partagent la mémoire du processus mais ont chacun leur pile, leurs registres et leur PC.'},
+  {k:'Partagé', q:'Qu\'est-ce que les threads d\'un processus partagent ?', a:'Le <b>code</b>, les <b>variables globales</b>, le <b>tas</b> et les <b>fichiers ouverts</b>.'},
+  {k:'Privé', q:'Qu\'est-ce qui est propre à chaque thread ?', a:'Sa <b>pile</b>, ses <b>registres</b> et son <b>compteur de programme (PC)</b>.'},
+  {k:'Concurrence', q:'Concurrence et parallélisme ?', a:'<b>Concurrence</b> : plusieurs tâches progressent pendant la même période, éventuellement en alternance. <b>Parallélisme</b> : elles s\'exécutent réellement en même temps sur plusieurs cœurs. Le parallélisme est un cas particulier de concurrence.'},
+  {k:'Tâche', q:'Que signifient C, D et P ?', a:'<b>C</b> : temps de calcul · <b>D</b> : échéance · <b>P</b> : période entre deux activations.'},
+  {k:'fork()', q:'Que fait fork() et que renvoie-t-il ?', a:'Il crée un nouveau processus. Dans le <b>père</b>, il renvoie le PID du fils ; dans le <b>fils</b>, il renvoie 0 ; en cas d\'erreur, -1.'},
+  {k:'Après fork', q:'Après fork(), les mémoires sont-elles partagées ?', a:'Non. Chaque processus possède une <b>copie séparée</b> de l\'espace mémoire. L\'ordre d\'exécution des deux processus n\'est pas garanti.'},
+  {k:'pthread_join', q:'À quoi sert pthread_join() ?', a:'À <b>attendre la fin</b> d\'un thread. L\'appelant est bloqué jusqu\'à ce que le thread se termine.'},
+  {k:'Argument', q:'Comment passer un entier à un thread ?', a:'On passe l\'adresse d\'un entier (<code>&amp;id</code>) dans un <code>void *</code>, puis on caste et on déréférence : <code>int id = *(int *)arg;</code>.'},
+  {k:'Data race', q:'Qu\'est-ce qu\'une data race ?', a:'Deux threads accèdent à la même donnée sans synchronisation, avec au moins une écriture. Le résultat dépend de l\'entrelacement et n\'est pas prévisible.'},
+  {k:'Multicœur', q:'Le multicœur garantit-il les échéances ?', a:'Non. Il permet le parallélisme, mais il faut encore gérer les priorités, les accès mémoire, les caches, les ressources partagées et la migration des threads.'},
+  {k:'Modèles', q:'Multiprocessing ou multithreading ?', a:'<b>Multiprocessing</b> : plusieurs processus, mémoires isolées (<code>fork()</code>). <b>Multithreading</b> : plusieurs threads dans un même processus, mémoire partagée (<code>pthread_create()</code>).'},
+  {k:'pthread_create', q:'Les 4 paramètres de pthread_create() ?', a:'<b>thread</b> (identifiant) · <b>attr</b> (attributs, NULL = défaut) · <b>start_routine</b> (fonction exécutée) · <b>arg</b> (argument de cette fonction).'},
+  {k:'Compilation', q:'Comment compiler un programme avec des threads ?', a:'<code>gcc programme.c -o programme -lpthread</code>'},
+  {k:'Race condition', q:'Qu\'est-ce qu\'une condition de course ?', a:'Le résultat <b>dépend de l\'ordre d\'exécution</b> de threads qui accèdent à une ressource partagée. Cause typique : <code>compteur++</code> n\'est pas atomique (lire, ajouter 1, écrire).'}
+]);
+
+/* ---------- Quiz ---------- */
+Quiz('quizbox', [
+  {q:"Quelle affirmation caractérise un processus ?", o:["Il partage toujours sa mémoire avec les autres processus","Il possède son propre espace mémoire et un PID","Il est forcément composé de plusieurs threads"], a:1, e:"Un processus est un programme en cours d'exécution avec son propre espace mémoire, isolé de celui des autres processus."},
+  {q:"Deux threads d'un même processus partagent…", o:["leur pile et leurs registres","le code, les données globales et le tas","leur compteur de programme"], a:1, e:"Chaque thread a sa pile, ses registres et son PC, mais ils partagent le code, les données globales, le tas et les fichiers du processus."},
+  {q:"Sur un seul cœur, deux threads s'alternent rapidement. Est-ce du parallélisme ?", o:["Oui, car ils avancent tous les deux","Non, c'est de la concurrence sans exécution simultanée","Oui, si le processeur est rapide"], a:1, e:"Le parallélisme exige une exécution simultanée sur plusieurs cœurs. Sur un cœur, les threads sont concurrents mais pas parallèles."},
+  {q:"Une tâche a P = 50 ms. Si elle est activée pour la première fois à t = 0, quand a lieu l'activation suivante ?", o:["t = 25 ms","t = 50 ms","t = 100 ms"], a:1, e:"La période P est l'intervalle entre deux activations : 0, 50, 100 ms…"},
+  {q:"Dans le père, que renvoie fork() quand tout se passe bien ?", o:["0","Le PID du fils","Toujours -1"], a:1, e:"Le père reçoit le PID du nouveau processus fils. C'est le fils, lui, qui reçoit 0."},
+  {q:"Après fork(), le fils modifie une variable globale. Que voit le père ?", o:["La même modification, car la variable est partagée","L'ancienne valeur, car les mémoires sont séparées","Cela dépend uniquement du nombre de cœurs"], a:1, e:"fork() crée une copie de l'espace mémoire : chaque processus travaille ensuite sur sa propre copie."},
+  {q:"À quoi sert pthread_join(th, NULL) ?", o:["À créer un thread","À bloquer l'appelant jusqu'à la fin du thread th","À détruire le processus"], a:1, e:"pthread_join() attend la terminaison du thread. C'est utile pour ne pas quitter avant que les threads aient fini."},
+  {q:"Dans une fonction de thread, comment récupérer un entier passé par l'adresse ?", o:["int id = arg;","int id = *(int *)arg;","int id = (void *)arg;"], a:1, e:"Le paramètre est un void * : on le convertit en int * puis on lit la valeur pointée avec *. Vérifie que l'objet pointé reste valide pendant l'exécution du thread."},
+  {q:"Pourquoi passe-t-on &id[i] plutôt que &i à chaque thread d'une boucle ?", o:["Parce que &i change de valeur à chaque tour et les threads liraient tous la même variable","Parce que les threads ne peuvent pas recevoir de pointeur","Parce que &id[i] est plus rapide"], a:0, e:"Chaque thread reçoit ainsi l'adresse de sa propre case du tableau. Passer l'adresse d'une variable de boucle réutilisée créerait une course sur cette variable."},
+  {q:"Deux threads font chacun une incrémentation non protégée de compteur initialisé à 0. Quel résultat est possible ?", o:["Seulement 2","Seulement 0","1 ou 2 selon l'entrelacement"], a:2, e:"Si les deux lisent 0 avant les écritures, le résultat final vaut 1 : une incrémentation est perdue. Dans un ordre séquentiel, on obtient 2."},
+  {q:"Quel phénomène est propre au multicœur et complique l'accès aux données partagées ?", o:["La cohérence des caches entre les cœurs","L'absence totale de mémoire partagée","La suppression automatique des threads"], a:0, e:"Chaque cœur possède un cache local : les copies d'une même donnée doivent devenir cohérentes, et l'ordre des accès n'est pas forcément prévisible."},
+  {q:"Ajouter des cœurs suffit-il à garantir que toutes les échéances seront respectées ?", o:["Oui, le parallélisme supprime les retards","Oui, si on n'utilise pas de mutex","Non, il faut aussi maîtriser l'ordonnancement, les ressources et les accès mémoire"], a:2, e:"Le multicœur augmente le débit mais ne supprime ni les contentions, ni les délais mémoire, ni les aléas d'ordonnancement. En temps réel, on raisonne sur le pire cas."},
+  /* --- Processus, threads, modèles --- */
+  {q:"Selon le cours, un processus est…", o:["une instance d'un programme en cours d'exécution","un fichier exécutable sur le disque","une fonction lancée par pthread_create()"], a:0, e:"Le programme sur le disque n'est qu'un fichier. Quand on le lance, il devient un processus avec sa mémoire, ses ressources et son état d'exécution."},
+  {q:"Le modèle « multithreading » consiste à…", o:["lancer plusieurs processus avec fork()","utiliser plusieurs threads au sein d'un même processus","utiliser plusieurs ordinateurs en réseau"], a:1, e:"Multiprocessing = plusieurs processus. Multithreading = plusieurs threads dans un même processus, qui partagent sa mémoire."},
+  {q:"Qu'est-ce qui n'est PAS propre à chaque thread ?", o:["Sa pile","Son compteur ordinal (PC)","Le tas (heap)"], a:2, e:"Le tas fait partie de la mémoire du processus : tous ses threads le partagent. Pile, registres et PC sont propres à chaque thread."},
+  {q:"Entre processus et thread, quelle création est généralement la moins coûteuse ?", o:["Celle d'un processus avec fork()","Celle d'un thread avec pthread_create()","Elles coûtent exactement pareil"], a:1, e:"Un thread réutilise la mémoire de son processus. Un processus demande un nouvel espace mémoire complet."},
+  {q:"Comment deux threads d'un même processus peuvent-ils échanger une donnée ?", o:["Seulement par un mécanisme de communication interprocessus","Par une variable partagée (globale ou dans le tas)","C'est impossible"], a:1, e:"Ils partagent la mémoire : une variable globale suffit. Entre deux processus isolés, il faut un mécanisme de communication interprocessus."},
+  /* --- Concurrence, parallélisme, tâches --- */
+  {q:"Quelle phrase est vraie ?", o:["Un programme peut être parallèle sans être concurrent","Un programme peut être concurrent sans être parallèle","Concurrence et parallélisme sont synonymes"], a:1, e:"Sur un seul cœur, des tâches qui alternent sont concurrentes mais pas parallèles. Tout programme parallèle est concurrent."},
+  {q:"Sur un processeur monocœur, qui fait alterner les tâches ?", o:["Le compilateur","L'ordonnanceur (scheduler) du système d'exploitation","Le programmeur, à la main"], a:1, e:"L'ordonnanceur choisit à chaque instant quelle tâche utilise le processeur. Il sera détaillé au chapitre 5."},
+  {q:"Le parallélisme dépend, en plus de l'ordonnancement…", o:["de l'architecture matérielle (nombre de cœurs)","du nom des threads","de la taille du code source"], a:0, e:"Sans plusieurs unités de calcul, pas d'exécution réellement simultanée."},
+  {q:"Tᵢ = (Cᵢ, Pᵢ, Dᵢ) = (2 ms, 10 ms, 10 ms). Que signifie cette tâche ?", o:["2 ms de calcul, activée toutes les 10 ms, doit finir 10 ms après chaque activation","Activée toutes les 2 ms, 10 ms de calcul","10 ms de calcul, échéance 2 ms"], a:0, e:"C = temps de calcul, P = période, D = échéance. Attention : ici l'ordre est (C, P, D), au chapitre 1 on écrivait (C, D, P)."},
+  {q:"Lequel n'est PAS un avantage du découpage d'une application en plusieurs tâches ?", o:["Une meilleure réactivité","Une meilleure gestion des priorités","La disparition de tout conflit sur les données"], a:2, e:"Au contraire : plusieurs tâches peuvent se perturber et créer des conflits sur les données partagées. C'est le revers de la concurrence."},
+  {q:"Système moteur : T1 (C = 1, P = 10, haute), T2 (C = 2, P = 20, haute), T3 journalisation (C = 5, P = 100, faible). Toutes sont prêtes à t = 0. Qui passe en dernier ?", o:["T1","T2","T3"], a:2, e:"T3 a la priorité faible : elle n'utilise le processeur que lorsque T1 et T2 ont fini."},
+  /* --- fork() --- */
+  {q:"Un programme appelle fork() puis, juste après, printf(\"Bonjour\\n\") sans aucun if. Combien de « Bonjour » s'affichent ?", o:["1","2","Cela dépend du nombre de cœurs"], a:1, e:"Après fork(), deux processus (père et fils) continuent à la même instruction : chacun exécute le printf."},
+  {q:"Dans le code, la condition « pid > 0 » est vraie…", o:["dans le processus fils","dans le processus parent","quand fork() a échoué"], a:1, e:"> 0 : parent (la valeur est le PID du fils). 0 : fils. < 0 : erreur."},
+  /* --- pthread --- */
+  {q:"Dans pthread_create(&th, NULL, travail, NULL), que signifie le deuxième argument NULL ?", o:["Le thread n'a pas d'identifiant","Les attributs du thread sont ceux par défaut","Le thread ne fait rien"], a:1, e:"Le 2ᵉ paramètre (attr) contient les attributs du thread. NULL = valeurs par défaut."},
+  {q:"Dans pthread_create(&th, NULL, travail, &x), quel est le rôle de travail ?", o:["C'est la fonction que le nouveau thread exécute","C'est l'identifiant du thread","C'est la valeur de retour"], a:0, e:"Le 3ᵉ paramètre (start_routine) est la fonction exécutée par le thread ; le 4ᵉ (&x) est son argument."},
+  {q:"Quelle option ajoute-t-on à gcc pour un programme qui utilise pthread, selon le cours ?", o:["-lpthread","-O2","-lm"], a:0, e:"gcc programme.c -o programme -lpthread : on lie la bibliothèque des threads POSIX."},
+  {q:"Pourquoi faut-il faire attention à pthread_join() dans une tâche temps réel ?", o:["Parce qu'il crée un nouveau processus","Parce qu'il bloque l'appelant sans limite de temps : il peut lui faire rater son échéance","Parce qu'il efface la mémoire partagée"], a:1, e:"L'appelant attend la fin de l'autre thread. Si l'appelant a sa propre échéance, cette attente peut la lui faire dépasser."},
+  {q:"Trois threads sont créés dans l'ordre 1, 2, 3. Dans quel ordre affichent-ils leur message ?", o:["Toujours 1, 2, 3","Toujours 3, 2, 1","Dans un ordre non garanti, qui dépend de l'ordonnanceur"], a:2, e:"L'ordre de création n'impose pas l'ordre d'exécution : on peut voir 2, 1, 3 ou tout autre ordre."},
+  {q:"Parmi ces fonctions pthread, lesquelles servent à protéger une donnée partagée (chapitre 3) ?", o:["pthread_create() / pthread_join()","pthread_mutex_lock() / pthread_mutex_unlock()","pthread_exit() / pthread_cancel()"], a:1, e:"Le mutex verrouille l'accès à une donnée : un seul thread à la fois. C'est la solution aux conditions de course."},
+  /* --- Condition de course --- */
+  {q:"Pourquoi compteur++ peut-il perdre une mise à jour ?", o:["Parce que l'opération n'est pas atomique : lire, ajouter 1, écrire","Parce que le processeur se trompe dans l'addition","Parce que les threads ont chacun leur propre compteur global"], a:0, e:"Un thread peut être interrompu entre la lecture et l'écriture : l'autre lit alors l'ancienne valeur."},
+  {q:"Une condition de course (race condition), c'est quand…", o:["un thread est plus rapide qu'un autre","le résultat dépend de l'ordre d'exécution de threads qui accèdent à une ressource partagée","deux processus ont le même PID"], a:1, e:"C'est la définition du cours. Le résultat change selon l'entrelacement, donc d'une exécution à l'autre."}
+], 'ch2');
+})();
+</script>
+</body>
+</html>

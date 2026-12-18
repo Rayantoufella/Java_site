@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapitre 5 · Ordonnancement</title>
+<meta name="description" content="Ordonnancement temps réel : politiques classiques, RM, DM et EDF — le chapitre 5 en schémas animés.">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('jr-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else{var p=JSON.parse(localStorage.getItem('ptr:theme'));if(p)document.documentElement.dataset.theme=p}}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='1.5'%20y='1.5'%20width='29'%20height='29'%20rx='7'%20fill='%236E9DFF'%20stroke='%23121212'%20stroke-width='3'/%3E%3Cg%20transform='translate%284%204%29'%20fill='none'%20stroke='%23121212'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='13.5'%20r='7.5'/%3E%3Cpath%20d='M10%202.5h4M12%202.5V6M18.2%207.3l1.6-1.6'/%3E%3Cpath%20d='M12%2013.5V9.5M12%2013.5l2.8%201.8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch5">
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" type="button" data-drawer aria-label="Ouvrir le sommaire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="icon-btn home-btn" href="../index.html" aria-label="Retour aux modules" title="Retour aux modules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
+  <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/><path d="M12 13.5V9.5M12 13.5l2.8 1.8"/></svg></span><span><b>Temps réel</b><small>schémas animés</small></span></a>
+  <nav class="toptabs" aria-label="Chapitres"><a href="index.html">Accueil</a><a href="chapitre1.html"><span>01</span>Temps réel</a><a href="chapitre2.html"><span>02</span>Threads</a><a href="chapitre3.html"><span>03</span>Synchronisation</a><a href="chapitre4.html"><span>04</span>Interblocage</a><a class="on" href="chapitre5.html" aria-current="page"><span>05</span>Ordonnancement</a></nav>
+  <div class="top-actions">
+    <a class="btn sm pink" href="#quiz">Quiz</a>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Basculer clair / sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="readbar"><i></i></div>
+</header>
+<div class="overlay"></div>
+
+<div class="layout">
+<nav class="nav" aria-label="Sommaire du cours">
+  <div class="nav-group">
+    <div class="nav-label">Cours</div>
+    <a class="nav-chap" href="index.html"><span class="nc">⌂</span>Accueil</a>
+    <a class="nav-chap" href="chapitre1.html"><span class="nc">01</span>Temps réel</a>
+    <a class="nav-chap" href="chapitre2.html"><span class="nc">02</span>Processus &amp; threads</a>
+    <a class="nav-chap" href="chapitre3.html"><span class="nc">03</span>Synchronisation</a>
+    <a class="nav-chap" href="chapitre4.html"><span class="nc">04</span>Interblocage</a>
+    <a class="nav-chap on" href="chapitre5.html" aria-current="page"><span class="nc">05</span>Ordonnancement</a>
+    <div class="nav-prog" title="Sections vues"><i></i></div>
+    <ol class="toc">
+      <li><a href="#workflow"><span class="tn">00</span>Le workflow du chapitre</a></li>
+      <li><a href="#s1"><span class="tn">01</span>Pourquoi ordonnancer ?</a></li>
+      <li><a href="#s2"><span class="tn">02</span>États d'un thread</a></li>
+      <li><a href="#s3"><span class="tn">03</span>Préemptif / non préemptif</a></li>
+      <li><a href="#s4"><span class="tn">04</span>Notion de priorité</a></li>
+      <li><a href="#s5"><span class="tn">05</span>FIFO, SJF, Tourniquet, Priorité</a></li>
+      <li><a href="#s6"><span class="tn">06</span>Mesures de performance</a></li>
+      <li><a href="#s7"><span class="tn">07</span>Tâches temps réel</a></li>
+      <li><a href="#s8"><span class="tn">08</span>Période d'étude et charge U</a></li>
+      <li><a href="#s9"><span class="tn">09</span>Rate Monotonic (RM)</a></li>
+      <li><a href="#s10"><span class="tn">10</span>Deadline Monotonic (DM)</a></li>
+      <li><a href="#s11"><span class="tn">11</span>EDF</a></li>
+      <li><a href="#s12"><span class="tn">12</span>Récapitulatif + labo</a></li>
+      <li><a href="#revision"><span class="tn">13</span>Cartes de révision</a></li>
+      <li><a href="#quiz"><span class="tn">14</span>Quiz</a></li>
+    </ol>
+  </div>
+  <div class="nav-foot">Survole un schéma puis <kbd>←</kbd> <kbd>→</kbd> pour avancer, <kbd>Espace</kbd> pour lancer la lecture.</div>
+</nav>
+
+<main class="content"><div class="inner">
+
+<!-- ============================ EN-TÊTE ============================ -->
+<header class="page-head">
+  <div>
+    <div class="crumbs"><a href="index.html">Cours</a><span>/</span><span>Chapitre 5</span></div>
+    <h1>Ordonnancement <mark>temps réel</mark></h1>
+    <p class="lead">Plusieurs threads sont prêts, mais un cœur n'en exécute qu'un à la fois. Qui passe en premier ? Les politiques classiques (FIFO, SJF, tourniquet, priorité), puis les algorithmes temps réel RM, DM et EDF, avec leurs tests d'ordonnançabilité.</p>
+    <div class="meta">
+      <span class="pill"><b>17</b> schémas animés</span>
+      <span class="pill"><b>1</b> labo</span>
+      <span class="pill"><b>16</b> questions</span>
+      <span class="pill">~<b>45</b> min</span>
+    </div>
+    <div class="btns">
+      <a class="btn primary" href="#workflow">Commencer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn" href="#s12">Récapitulatif + labo</a>
+    </div>
+  </div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 400 300">
+      <text x="200" y="36" text-anchor="middle" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12" letter-spacing="1">UN CŒUR · UN THREAD À LA FOIS</text>
+      <g font-family="Space Grotesk,sans-serif" font-weight="700" font-size="14" style="fill:var(--ink)">
+        <text x="30" y="92">T0</text><text x="30" y="152">T1</text><text x="30" y="212">T2</text>
+      </g>
+      <line x1="62" y1="240" x2="380" y2="240" style="stroke:var(--line)" stroke-width="2.5"/>
+      <rect x="64" y="72" width="70" height="30" rx="6" style="fill:var(--t1);stroke:var(--line)" stroke-width="2.5"/>
+      <rect x="134" y="132" width="105" height="30" rx="6" style="fill:var(--t2);stroke:var(--line)" stroke-width="2.5"/>
+      <rect x="239" y="72" width="70" height="30" rx="6" style="fill:var(--t1);stroke:var(--line)" stroke-width="2.5"/>
+      <rect x="309" y="192" width="70" height="30" rx="6" style="fill:var(--t3);stroke:var(--line)" stroke-width="2.5"/>
+      <g style="fill:var(--ink)" font-family="JetBrains Mono,monospace" font-size="16" font-weight="800"><text x="58" y="68">↑</text><text x="233" y="68">↑</text></g>
+      <g style="fill:var(--red)" font-family="JetBrains Mono,monospace" font-size="16" font-weight="800"><text x="372" y="186">↓</text></g>
+      <g style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700"><text x="64" y="258">0</text><text x="230" y="258">5</text><text x="370" y="258">t</text></g>
+    </svg>
+  </div>
+</header>
+
+<!-- ============================ 0. WORKFLOW ============================ -->
+<section class="sec" id="workflow">
+  <div class="sec-head">
+    <span class="sec-num">Vue d'ensemble</span>
+    <h2>Le workflow du chapitre</h2>
+    <p class="lead">Tout le chapitre suit ce raisonnement en six étapes.</p>
+  </div>
+  <div class="flow">
+    <div class="fnode reveal" style="--i:0"><span class="fn">1</span><div><h4>Plusieurs threads sont prêts</h4><p>Mais un cœur n'exécute qu'<b>un seul thread à la fois</b>.</p></div></div>
+    <div class="fnode reveal" style="--i:1"><span class="fn">2</span><div><h4>L'ordonnanceur choisit</h4><div class="chips"><a class="chip y" href="#s1">Scheduler</a><a class="chip y" href="#s2">États d'un thread</a></div></div></div>
+    <div class="fnode reveal" style="--i:2"><span class="fn">3</span><div><h4>Peut-il interrompre le thread en cours ?</h4><div class="chips"><a class="chip" href="#s3">Préemptif</a><a class="chip" href="#s3">Non préemptif</a><a class="chip" href="#s4">Priorité</a></div></div></div>
+    <div class="fnode reveal" style="--i:3"><span class="fn">4</span><div><h4>Politiques classiques et leurs mesures</h4><div class="chips"><a class="chip" href="#s5">FIFO</a><a class="chip" href="#s5">SJF</a><a class="chip" href="#s5">Tourniquet</a><a class="chip" href="#s5">Priorité fixe</a><a class="chip ok" href="#s6">W, T, R</a></div></div></div>
+    <div class="fnode reveal" style="--i:4"><span class="fn">5</span><div><h4>En temps réel : des tâches avec échéances</h4><div class="chips"><a class="chip" href="#s7">r, C, D, P</a><a class="chip" href="#s8">Période d'étude L</a><a class="chip" href="#s8">Charge U</a></div></div></div>
+    <div class="fnode reveal" style="--i:5"><span class="fn">6</span><div><h4>Vérifier avant de lancer (hors ligne)</h4><div class="chips"><a class="chip bad" href="#s9">RM</a><a class="chip bad" href="#s10">DM</a><a class="chip bad" href="#s11">EDF</a><a class="chip ok" href="#s12">Méthode en 3 étapes</a></div></div></div>
+  </div>
+  <div class="card reveal" style="margin-top:22px">
+    <span class="kicker">Lire les chronogrammes</span>
+    <div class="chips" style="margin-top:0">
+      <span class="chip ok">case pleine = la tâche s'exécute</span><span class="chip">case pointillée = prête, elle attend</span><span class="chip">↑ = réveil (arrivée)</span><span class="chip bad">↓ = échéance</span><span class="chip">une colonne = une unité de temps (u.t.)</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 1. POURQUOI ============================ -->
+<section class="sec" id="s1">
+  <div class="sec-head">
+    <span class="sec-num">Section 01</span>
+    <h2>Pourquoi l'ordonnancement ?</h2>
+    <p class="lead">Dans un système multitâche, plusieurs threads peuvent être <b>prêts</b> en même temps. Mais sur un cœur de processeur, <b>un seul thread s'exécute à un instant donné</b>. Il faut donc décider qui passe.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">Ordonnancement · Scheduling</span><p>Le <b>mécanisme</b> qui choisit le thread auquel le processeur sera attribué.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Ordonnanceur · Scheduler</span><p>Le <b>composant du système d'exploitation</b> chargé de faire ce choix.</p></div>
+  </div>
+  <h3 class="h3"><span class="sn">1.1</span>Les 5 responsabilités de l'ordonnanceur</h3>
+  <div class="grid g3">
+    <div class="card reveal"><span class="idx">1</span><h4>Sélection</h4><p>Choisir le thread à exécuter.</p></div>
+    <div class="card reveal"><span class="idx">2</span><h4>Priorités</h4><p>Gérer les priorités des threads.</p></div>
+    <div class="card reveal"><span class="idx">3</span><h4>Partage</h4><p>Répartir le temps processeur entre les threads.</p></div>
+    <div class="card reveal"><span class="idx">4</span><h4>Réactivité</h4><p>Gérer les blocages et les réveils.</p></div>
+    <div class="card reveal"><span class="idx">5</span><h4>Contraintes temporelles</h4><p>Respecter les exigences de temps quand il y en a.</p></div>
+  </div>
+
+  <h3 class="h3"><span class="sn">1.2</span>Fonctionnement général : l'exemple de la surveillance industrielle</h3>
+  <p>Trois threads : <b>T1</b> acquiert les données d'un capteur (importance <b>élevée</b>), <b>T2</b> les traite (<b>moyenne</b>), <b>T3</b> affiche les résultats (<b>faible</b>). On veut que l'acquisition et le traitement passent avant l'affichage.</p>
+  <figure class="demo" id="d-sched">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Threads prêts → ordonnanceur → CPU</b><small>Un seul thread à la fois sur le cœur.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:300px">
+        <div class="zone" data-c="ready" style="left:2%;top:6%;width:26%;height:88%"><span class="zl">Threads prêts (Ready)</span></div>
+        <div class="box" data-c="sch" style="left:36%;top:28%;width:26%;height:44%"><small>Ordonnanceur</small><b data-v="choix">—</b><small data-v="pol">choix selon la politique</small></div>
+        <div class="box" data-c="cpu" style="left:70%;top:28%;width:26%;height:44%"><small>CPU (1 cœur)</small><b class="big" data-v="cpu">libre</b></div>
+        <div class="tok" data-tok="T1" style="--c:var(--t1)">T1</div>
+        <div class="tok" data-tok="T2" style="--c:var(--t2)">T2</div>
+        <div class="tok" data-tok="T3" style="--c:var(--t3)">T3</div>
+      </div>
+    </div>
+  </figure>
+  <div class="callout info reveal"><span class="ct">À retenir</span><p>L'ordonnancement permet de <b>gérer le processeur selon les besoins de l'application</b>. La sélection montrée ici est un exemple : le vrai comportement dépend de la politique utilisée, des priorités, de l'état des threads et des contraintes du système.</p></div>
+</section>
+
+<!-- ============================ 2. ÉTATS ============================ -->
+<section class="sec" id="s2">
+  <div class="sec-head">
+    <span class="sec-num">Section 02</span>
+    <h2>Les états d'un thread</h2>
+    <p class="lead">Un thread passe par plusieurs <b>états</b>. L'ordonnanceur ne choisit que parmi les threads à l'état <b>Ready</b> (prêt).</p>
+  </div>
+  <div class="tw reveal"><table>
+    <thead><tr><th>Transition</th><th>Quand ?</th></tr></thead>
+    <tbody>
+      <tr><td>Created → Ready</td><td>Création du thread</td></tr>
+      <tr><td>Ready → Running</td><td>Attribution du CPU par l'ordonnanceur</td></tr>
+      <tr><td>Running → Blocked</td><td>Blocage : attente d'une ressource ou d'un événement</td></tr>
+      <tr><td>Blocked → Ready</td><td>Réveil : la ressource est disponible</td></tr>
+      <tr><td>Running → Terminated</td><td>Fin de l'exécution</td></tr>
+    </tbody>
+  </table></div>
+  <figure class="demo" id="d-states" style="margin-top:18px">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>L'exemple du cours : T1 calcule, T2 attend un sémaphore, T3 traite</b><small>Suis chaque thread d'un état à l'autre.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:360px">
+        <div class="zone" data-c="zc" style="left:2%;top:6%;width:22%;height:40%"><span class="zl">Created</span></div>
+        <div class="zone" data-c="zr" style="left:28%;top:6%;width:30%;height:40%"><span class="zl">Ready</span></div>
+        <div class="zone" data-c="zu" style="left:66%;top:6%;width:30%;height:40%"><span class="zl">Running (CPU)</span></div>
+        <div class="zone" data-c="zb" style="left:28%;top:54%;width:30%;height:40%"><span class="zl">Blocked</span></div>
+        <div class="zone" data-c="zt" style="left:66%;top:54%;width:30%;height:40%"><span class="zl">Terminated</span></div>
+        <div class="tok" data-tok="T1" style="--c:var(--t1)">T1</div>
+        <div class="tok" data-tok="T2" style="--c:var(--t2)">T2</div>
+        <div class="tok" data-tok="T3" style="--c:var(--t3)">T3</div>
+      </div>
+    </div>
+  </figure>
+</section>
+
+<!-- ============================ 3. PRÉEMPTIF ============================ -->
+<section class="sec" id="s3">
+  <div class="sec-head">
+    <span class="sec-num">Section 03</span>
+    <h2>Ordonnancement préemptif ou non préemptif</h2>
+    <p class="lead">La question clé : quand un thread plus important devient prêt, peut-il <b>interrompre</b> celui qui tourne ?</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-green reveal"><span class="kicker">Préemptif</span><p>Le thread en cours <b>peut être interrompu</b> :</p><ul><li>par une tâche prête <b>plus prioritaire</b> ;</li><li>par l'ordonnanceur <b>après une certaine durée</b> d'exécution.</li></ul><p>Le thread prioritaire prend le CPU <b>sans attendre</b> la fin de l'autre.</p></div>
+    <div class="card c-orange reveal"><span class="kicker">Non préemptif</span><p>Le thread garde le CPU jusqu'à ce qu'il :</p><ul><li><b>termine</b> son exécution ;</li><li><b>se bloque</b> (attente d'un événement ou d'une ressource) ;</li><li><b>cède volontairement</b> le processeur.</li></ul><p>Même plus prioritaire, le nouveau thread prêt <b>attend</b>.</p></div>
+  </div>
+  <p>Exemple : <b>T1</b> (priorité basse, 5 u.t. de travail) tourne depuis t = 0. À t = 2, <b>T2</b> (priorité haute, 2 u.t.) devient prêt.</p>
+  <figure class="demo" id="d-pre">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Préemptif : T2 prend le CPU</b><small>Chronogramme : une colonne = une unité de temps.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+  <figure class="demo" id="d-nopre">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Non préemptif : T1 continue jusqu'à la libération</b><small>Même scénario, autre règle.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+  <h3 class="h3"><span class="sn">3.1</span>Comparaison du cours</h3>
+  <div class="tw reveal"><table>
+    <thead><tr><th>Critère</th><th>Préemptif</th><th>Non préemptif</th></tr></thead>
+    <tbody>
+      <tr><th>Interruption du thread</th><td>Possible</td><td>Non, dans ce modèle</td></tr>
+      <tr><th>Thread plus prioritaire</th><td>Peut prendre le CPU</td><td>Attend la libération du CPU</td></tr>
+      <tr><th>Réactivité</th><td>Généralement meilleure</td><td>Peut être limitée</td></tr>
+      <tr><th>Changement de thread (commutation de contexte)</th><td>Peut être déclenché par préemption</td><td>Surtout quand le CPU est libéré</td></tr>
+      <tr><th>Complexité</th><td>Plus élevée</td><td>Plus simple</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout danger reveal"><span class="ct">Le prix du préemptif</span><p>Il partage mieux le processeur, mais un thread peut être coupé n'importe quand : il faut donc des <b>mécanismes de synchronisation</b> (mutex, sémaphores… vus au <a href="chapitre3.html">chapitre 3</a>). Le temps de réponse dépend de la <b>priorité</b> du thread et des <b>autres</b> (nombre, charge, priorités).</p></div>
+</section>
+
+<!-- ============================ 4. PRIORITÉ ============================ -->
+<section class="sec" id="s4">
+  <div class="sec-head">
+    <span class="sec-num">Section 04</span>
+    <h2>Notion de priorité</h2>
+    <p class="lead">La <b>priorité</b> permet à l'ordonnanceur de choisir, parmi plusieurs threads prêts, celui qui va s'exécuter.</p>
+  </div>
+  <div class="grid g3">
+    <div class="card c-yellow reveal"><span class="kicker">Priorité statique</span><p>Chaque processus reçoit un <b>niveau fixe</b>. Le processus prêt le plus prioritaire s'exécute.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Priorité temporelle</span><p>Choix selon l'<b>ancienneté d'utilisation</b> : LRU (<i>Least Recently Used</i>, « le moins récemment utilisé »).</p></div>
+    <div class="card c-purple reveal"><span class="kicker">Priorité dynamique</span><p>Recalculée à chaque décision selon des critères : temps d'attente, priorité précédente, utilisation des ressources…</p></div>
+  </div>
+  <h3 class="h3"><span class="sn">4.1</span>Exemple du cours : P(T1) &gt; P(T2), échéances 5 et 4</h3>
+  <p><b>T2</b> arrive à t = 0 (3 u.t. de travail, échéance 4). <b>T1</b> arrive à t = 1 (2 u.t., échéance 5) et il est <b>plus prioritaire</b>.</p>
+  <figure class="demo" id="d-prio">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Diagramme de Gantt : T2 rate son échéance</b><small>Ordonnancement préemptif par priorité.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+  <div class="callout retenir reveal"><span class="ct">À retenir</span><p>Une priorité fixe <b>ne tient pas compte des échéances</b>. Ici, T2 était la plus urgente (échéance 4), mais T1 était plus prioritaire : T2 rate son échéance. C'est ce problème que les algorithmes temps réel (sections 09 à 11) résolvent.</p></div>
+</section>
+
+<!-- ============================ 5. POLITIQUES ============================ -->
+<section class="sec" id="s5">
+  <div class="sec-head">
+    <span class="sec-num">Section 05</span>
+    <h2>Les politiques d'ordonnancement classiques</h2>
+    <p class="lead">Quatre règles pour choisir le prochain thread. Pour chacune : le principe, puis l'exemple du cours en chronogramme.</p>
+  </div>
+
+  <h3 class="h3"><span class="sn">5.1</span>FIFO : premier arrivé, premier servi</h3>
+  <div class="grid g3">
+    <div class="card reveal"><span class="kicker">File d'attente</span><p>Les tâches sont rangées <b>dans l'ordre d'arrivée</b>.</p></div>
+    <div class="card reveal"><span class="kicker">Exécution continue</span><p>La première tâche s'exécute <b>jusqu'à sa fin complète</b>.</p></div>
+    <div class="card reveal"><span class="kicker">Ajout en fin de file</span><p>Une nouvelle tâche se place <b>à l'arrière</b> de la file.</p></div>
+  </div>
+  <div class="tw reveal" style="max-width:420px"><table><thead><tr><th>Tâche</th><th>Coût C</th><th>Arrivée A</th></tr></thead><tbody><tr><td>T0</td><td>8</td><td>1</td></tr><tr><td>T1</td><td>2</td><td>2</td></tr><tr><td>T2</td><td>4</td><td>4</td></tr></tbody></table></div>
+  <figure class="demo" id="d-fifo" style="margin-top:16px">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>FIFO : exemple du cours</b><small>Personne ne double personne.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">5.2</span>SJF : la plus courte d'abord (<i>Shortest Job First</i>)</h3>
+  <div class="grid g3">
+    <div class="card reveal"><span class="kicker">Exécution rapide</span><p>On choisit la tâche au <b>temps d'exécution le plus court</b>.</p></div>
+    <div class="card c-green reveal"><span class="kicker">Performance optimale</span><p>Le <b>temps d'attente moyen</b> est le plus petit possible.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Risque de famine</span><p>Une tâche longue peut attendre très longtemps si des tâches courtes arrivent sans arrêt.</p></div>
+  </div>
+  <div class="tw reveal" style="max-width:420px"><table><thead><tr><th>Tâche</th><th>Coût C</th><th>Arrivée A</th></tr></thead><tbody><tr><td>T0</td><td>8</td><td>0</td></tr><tr><td>T1</td><td>2</td><td>0</td></tr><tr><td>T2</td><td>4</td><td>0</td></tr></tbody></table></div>
+  <figure class="demo" id="d-sjf" style="margin-top:16px">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>SJF : exemple du cours</b><small>Toutes arrivent à t = 0.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">5.3</span>Tourniquet (<i>Round Robin</i>)</h3>
+  <div class="grid g3">
+    <div class="card reveal"><span class="kicker">Équité maximale</span><p>Toutes les tâches sont traitées <b>de la même façon</b>.</p></div>
+    <div class="card reveal"><span class="kicker">Quantum q</span><p>Chacune reçoit une <b>tranche de temps fixe</b> et identique.</p></div>
+    <div class="card reveal"><span class="kicker">Rotation circulaire</span><p>Ordre FIFO ; si la tâche n'a pas fini, elle <b>retourne en fin de file</b>.</p></div>
+  </div>
+  <div class="tw reveal" style="max-width:420px"><table><thead><tr><th>Tâche</th><th>Coût C</th><th>Arrivée A</th></tr></thead><tbody><tr><td>T0</td><td>8</td><td>0</td></tr><tr><td>T1</td><td>2</td><td>1</td></tr><tr><td>T2</td><td>4</td><td>3</td></tr></tbody></table></div>
+  <figure class="demo" id="d-rr" style="margin-top:16px">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Tourniquet avec un quantum q = 2</b><small>La file est indiquée à chaque étape.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">5.4</span>Ordonnancement à priorité fixe</h3>
+  <div class="grid g3">
+    <div class="card reveal"><span class="kicker">Traitement hiérarchique</span><p>Les niveaux de priorité passent <b>du plus haut au plus bas</b>.</p></div>
+    <div class="card reveal"><span class="kicker">Tourniquet interne</span><p>Dans un <b>même niveau</b>, les tâches se partagent le CPU en tourniquet.</p></div>
+    <div class="card reveal"><span class="kicker">Préemption prioritaire</span><p>Une tâche ne s'exécute que s'<b>aucune tâche plus prioritaire</b> n'est prête.</p></div>
+  </div>
+  <div class="tw reveal" style="max-width:520px"><table><thead><tr><th>Tâche</th><th>Coût C</th><th>Priorité</th><th>Arrivée A</th></tr></thead><tbody><tr><td>T0</td><td>6</td><td>1</td><td>0</td></tr><tr><td>T1</td><td>6</td><td>2</td><td>0</td></tr><tr><td>T2</td><td>4</td><td>1</td><td>0</td></tr></tbody></table></div>
+  <div class="callout info reveal"><span class="ct">Lecture de l'exemple</span><p>Le chronogramme ci-dessous considère que le niveau <b>2 est plus prioritaire que le niveau 1</b>, et utilise un <b>quantum q = 2</b> pour le tourniquet interne (comme l'exemple du tourniquet). Vérifie ces deux choix avec ce qui a été dit en séance.</p></div>
+  <figure class="demo" id="d-pf">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Priorité fixe + tourniquet dans le niveau 1</b><small>T1 seul au niveau 2 ; T0 et T2 au niveau 1.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+</section>
+
+<!-- ============================ 6. MESURES ============================ -->
+<section class="sec" id="s6">
+  <div class="sec-head">
+    <span class="sec-num">Section 06</span>
+    <h2>Mesures de performance</h2>
+    <p class="lead">Pour comparer les politiques, on relève <b>quatre dates</b> par tâche, puis on calcule trois indicateurs.</p>
+  </div>
+  <div class="grid g4">
+    <div class="card c-yellow reveal"><span class="kicker">Aᵢ · Arrivée</span><p>Date d'entrée de la tâche dans le système.</p></div>
+    <div class="card c-yellow reveal"><span class="kicker">Cᵢ · Coût</span><p>Temps CPU total nécessaire à son exécution.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Sᵢ · Début (Start)</span><p>Instant où la tâche démarre réellement.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Fᵢ · Fin (Finish)</span><p>Instant où la tâche se termine complètement.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="reveal"><div class="formula">Wᵢ = Fᵢ − Aᵢ − Cᵢ<small>Temps d'attente : durée passée dans la file Ready</small></div></div>
+    <div class="reveal"><div class="formula">Tᵢ = Fᵢ − Aᵢ<small>Temps de rotation (<i>Turnaround</i>) : durée totale de traitement</small></div></div>
+    <div class="reveal"><div class="formula">Rᵢ = Fᵢ − Aᵢ<small>Temps de réponse : dans ce cours, même formule que T</small></div></div>
+  </div>
+  <div class="callout analogy reveal"><span class="ct">Comprendre W</span><p>Entre son arrivée (A) et sa fin (F), la tâche a passé <b>F − A</b> unités dans le système. Pendant <b>C</b> de ces unités, elle s'exécutait. Le reste, <b>F − A − C</b>, c'est du temps passé <b>à attendre</b> (les cases pointillées des chronogrammes).</p></div>
+
+  <h3 class="h3"><span class="sn">6.1</span>Application aux exemples de la section 05</h3>
+  <div class="grid g2">
+    <div class="tw reveal"><table>
+      <thead><tr><th colspan="7">FIFO</th></tr><tr><th>Tâche</th><th>A</th><th>C</th><th>S</th><th>F</th><th>T = F−A</th><th>W = T−C</th></tr></thead>
+      <tbody><tr><td>T0</td><td>1</td><td>8</td><td>1</td><td>9</td><td>8</td><td>0</td></tr><tr><td>T1</td><td>2</td><td>2</td><td>9</td><td>11</td><td>9</td><td>7</td></tr><tr><td>T2</td><td>4</td><td>4</td><td>11</td><td>15</td><td>11</td><td>7</td></tr><tr><th colspan="5">Moyenne</th><th>9,33</th><th>4,67</th></tr></tbody>
+    </table></div>
+    <div class="tw reveal"><table>
+      <thead><tr><th colspan="7">SJF</th></tr><tr><th>Tâche</th><th>A</th><th>C</th><th>S</th><th>F</th><th>T = F−A</th><th>W = T−C</th></tr></thead>
+      <tbody><tr><td>T0</td><td>0</td><td>8</td><td>6</td><td>14</td><td>14</td><td>6</td></tr><tr><td>T1</td><td>0</td><td>2</td><td>0</td><td>2</td><td>2</td><td>0</td></tr><tr><td>T2</td><td>0</td><td>4</td><td>2</td><td>6</td><td>6</td><td>2</td></tr><tr><th colspan="5">Moyenne</th><th>7,33</th><th>2,67</th></tr></tbody>
+    </table></div>
+    <div class="tw reveal"><table>
+      <thead><tr><th colspan="7">Tourniquet (q = 2)</th></tr><tr><th>Tâche</th><th>A</th><th>C</th><th>S</th><th>F</th><th>T = F−A</th><th>W = T−C</th></tr></thead>
+      <tbody><tr><td>T0</td><td>0</td><td>8</td><td>0</td><td>14</td><td>14</td><td>6</td></tr><tr><td>T1</td><td>1</td><td>2</td><td>2</td><td>4</td><td>3</td><td>1</td></tr><tr><td>T2</td><td>3</td><td>4</td><td>6</td><td>12</td><td>9</td><td>5</td></tr><tr><th colspan="5">Moyenne</th><th>8,67</th><th>4</th></tr></tbody>
+    </table></div>
+    <div class="tw reveal"><table>
+      <thead><tr><th colspan="7">Priorité fixe (2 &gt; 1, q = 2)</th></tr><tr><th>Tâche</th><th>A</th><th>C</th><th>S</th><th>F</th><th>T = F−A</th><th>W = T−C</th></tr></thead>
+      <tbody><tr><td>T0</td><td>0</td><td>6</td><td>6</td><td>16</td><td>16</td><td>10</td></tr><tr><td>T1</td><td>0</td><td>6</td><td>0</td><td>6</td><td>6</td><td>0</td></tr><tr><td>T2</td><td>0</td><td>4</td><td>8</td><td>14</td><td>14</td><td>10</td></tr><tr><th colspan="5">Moyenne</th><th>12</th><th>6,67</th></tr></tbody>
+    </table></div>
+  </div>
+  <div class="callout retenir reveal"><span class="ct">À retenir</span><p>Méthode : <b>1.</b> tracer le chronogramme ; <b>2.</b> lire S et F de chaque tâche ; <b>3.</b> calculer T = F − A puis W = F − A − C ; <b>4.</b> faire la moyenne. Avec les mêmes tâches arrivées ensemble, SJF donne toujours le plus petit temps d'attente moyen.</p></div>
+</section>
+
+<!-- ============================ 7. TÂCHES TEMPS RÉEL ============================ -->
+<section class="sec" id="s7">
+  <div class="sec-head">
+    <span class="sec-num">Section 07</span>
+    <h2>Ordonnancement temps réel : les tâches</h2>
+    <p class="lead">Dans une application <b>embarquée et critique</b>, il faut <b>certifier</b> l'ordonnancement : vérifier <b>avant le lancement</b> (hors ligne) que toutes les contraintes de temps seront respectées. On le fait avec des <b>tests d'acceptabilité</b> qui utilisent les durées d'exécution des tâches.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-blue reveal"><span class="kicker">Tâche périodique</span><p>Correspond aux <b>mesures sur le procédé</b> (le système surveillé). Elle se réveille <b>régulièrement</b>, toutes les P unités de temps.</p></div>
+    <div class="card c-pink reveal"><span class="kicker">Tâche apériodique</span><p>Correspond aux <b>événements</b>. Elle se réveille de manière <b>aléatoire</b>.</p></div>
+  </div>
+
+  <h3 class="h3"><span class="sn">7.1</span>Les paramètres d'une tâche</h3>
+  <div class="tw reveal"><table>
+    <thead><tr><th>Symbole</th><th>Signification</th></tr></thead>
+    <tbody>
+      <tr><td><b>rᵢ</b></td><td>Date de <b>réveil</b> (demande d'activation)</td></tr>
+      <tr><td><b>C</b></td><td><b>Durée d'exécution</b> en temps processeur : le <b>pire</b> temps d'exécution</td></tr>
+      <tr><td><b>dᵢ</b></td><td><b>Échéance</b> : après elle, le résultat n'est plus pertinent</td></tr>
+      <tr><td><b>sᵢ</b></td><td>Date de <b>début</b> d'exécution</td></tr>
+      <tr><td><b>fᵢ</b></td><td>Date de <b>fin</b> d'exécution</td></tr>
+    </tbody>
+  </table></div>
+  <figure class="demo" id="d-task" style="margin-top:16px">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Une tâche Tᵢ sur l'axe du temps</b><small>r = 1, C = 4, d = 9.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">7.2</span>Tâche périodique : D, P et d = r + D</h3>
+  <div class="tw reveal"><table>
+    <thead><tr><th>Symbole</th><th>Signification</th></tr></thead>
+    <tbody>
+      <tr><td><b>D</b></td><td><b>Délai critique</b> : durée maximale après le réveil</td></tr>
+      <tr><td><b>P</b></td><td><b>Période</b> : temps entre deux réveils</td></tr>
+      <tr><td><b>d</b></td><td>Échéance d'une tâche à contraintes strictes : <b>d = r + D</b></td></tr>
+    </tbody>
+  </table></div>
+  <figure class="demo" id="d-per" style="margin-top:16px">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Tâche périodique : P = 8, D = 6, C = 3</b><small>Chaque réveil crée une nouvelle échéance.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+  <div class="key reveal"><span class="kt">Tâche à échéance sur requête</span><p>Cas particulier très fréquent : <b>D = P</b>. L'échéance d'une activation est alors <b>la date du réveil suivant</b> : la tâche doit finir avant de se réveiller à nouveau. Dans les exemples RM et EDF qui suivent, quand D = P, seule la flèche ↑ du réveil suivant est dessinée.</p></div>
+</section>
+
+<!-- ============================ 8. PÉRIODE D'ÉTUDE ET U ============================ -->
+<section class="sec" id="s8">
+  <div class="sec-head">
+    <span class="sec-num">Section 08</span>
+    <h2>Période d'étude et facteur d'occupation</h2>
+    <p class="lead">Deux calculs à faire <b>avant</b> tout diagramme : sur quelle durée vérifier, et quelle part du processeur les tâches consomment.</p>
+  </div>
+  <h3 class="h3"><span class="sn">8.1</span>Période d'étude (hyperpériode) L</h3>
+  <p>Pour des tâches périodiques <b>synchrones</b> (toutes réveillées à t = 0), l'ordonnancement se répète avec une période L.</p>
+  <div class="formula">L = PPCM(P₁, P₂, …, Pₙ)<small>PPCM : le plus petit nombre qui est un multiple de toutes les périodes</small></div>
+  <div class="tw reveal" style="max-width:520px"><table><thead><tr><th>Tâche</th><th>Arrivée</th><th>Période</th><th>Exécution</th></tr></thead><tbody><tr><td>T0</td><td>0</td><td>4</td><td>1</td></tr><tr><td>T1</td><td>0</td><td>6</td><td>1</td></tr><tr><td>T2</td><td>0</td><td>8</td><td>2</td></tr></tbody></table></div>
+  <figure class="demo" id="d-hyper" style="margin-top:16px">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Pourquoi L = PPCM(4, 6, 8) = 24</b><small>Seuls les réveils ↑ sont dessinés.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+  <div class="callout retenir reveal"><span class="ct">Propriété fondamentale</span><p>Si les tâches sont ordonnançables sur <b>[0, L]</b>, elles le sont <b>pour toujours</b> : au-delà de 24 u.t., tout se répète exactement comme au début. On vérifie donc les échéances <b>seulement</b> sur cet intervalle.</p></div>
+
+  <h3 class="h3"><span class="sn">8.2</span>Facteur d'occupation du processeur U</h3>
+  <p>Il mesure la <b>fraction du temps processeur</b> consommée par les tâches : la <b>charge</b> appliquée au processeur.</p>
+  <div class="grid g2">
+    <div class="reveal"><div class="formula">Uᵢ = Cᵢ / Pᵢ<small>Une tâche : part du processeur qu'elle utilise</small></div></div>
+    <div class="reveal"><div class="formula">U = Σ Cᵢ / Pᵢ<small>Toutes les tâches : la somme</small></div></div>
+  </div>
+  <p>Exemple ci-dessus : U = 1/4 + 1/6 + 2/8 = 0,250 + 0,167 + 0,250 = <b>0,667</b>. Le processeur est occupé 67 % du temps. Si U &gt; 1, c'est impossible : il y a plus de travail que de temps.</p>
+
+  <h3 class="h3"><span class="sn">8.3</span>Borne minimale U<sub>LUB</sub> (Liu et Layland)</h3>
+  <p>Pour un algorithme à <b>priorités statiques</b> et n tâches, il existe une limite au-delà de laquelle l'ordonnançabilité <b>n'est plus garantie</b>. Sa valeur minimale est :</p>
+  <div class="formula">U<sub>LUB</sub>(n) = n × (2<sup>1/n</sup> − 1)</div>
+  <div class="tw reveal" style="max-width:360px"><table><thead><tr><th>n</th><th>U<sub>LUB</sub>(n)</th></tr></thead><tbody><tr><td>1</td><td>1,000</td></tr><tr><td>2</td><td>0,828</td></tr><tr><td>3</td><td>0,780</td></tr><tr><td>4</td><td>0,757</td></tr><tr><td>5</td><td>0,743</td></tr></tbody></table></div>
+</section>
+
+<!-- ============================ 9. RM ============================ -->
+<section class="sec" id="s9">
+  <div class="sec-head">
+    <span class="sec-num">Section 09</span>
+    <h2>Rate Monotonic (RM)</h2>
+    <p class="lead">Algorithme à <b>priorités statiques</b>, fixées avant le lancement du système.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">Mécanisme</span><p><b>Plus la période P est petite, plus la priorité est élevée.</b></p></div>
+    <div class="card c-red reveal"><span class="kicker">Préemption</span><p>Algorithme <b>préemptif</b> : le réveil d'une tâche de petite période <b>interrompt immédiatement</b> une tâche de période plus grande.</p></div>
+  </div>
+  <div class="formula">Σ Cᵢ / Pᵢ ≤ n × (2<sup>1/n</sup> − 1)<small>Condition <b>suffisante</b> : si elle est vérifiée, la configuration est ordonnançable</small></div>
+  <div class="callout danger reveal"><span class="ct">Condition suffisante : attention au sens</span><p>Si le test est <b>vérifié</b> → c'est ordonnançable, c'est sûr. Si le test <b>n'est pas vérifié</b> → on ne peut <b>pas conclure</b> : il faut tracer le diagramme sur la période d'étude L et regarder chaque échéance.</p></div>
+
+  <h3 class="h3"><span class="sn">9.1</span>Exemple 1 : A (r₀ = 0, C = 2, D = 6, P = 6) et B (r₀ = 0, C = 3, D = 5, P = 8)</h3>
+  <figure class="demo" id="d-rm1">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>RM, exemple 1 : le test est vérifié</b><small>A (P = 6) est plus prioritaire que B (P = 8).</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">9.2</span>Exemple 2 : la méthode en 3 étapes</h3>
+  <div class="tw reveal" style="max-width:520px"><table><thead><tr><th>Tâche</th><th>Arrivée</th><th>Période</th><th>Exécution</th></tr></thead><tbody><tr><td>T0</td><td>0</td><td>6</td><td>2</td></tr><tr><td>T1</td><td>0</td><td>8</td><td>3</td></tr><tr><td>T2</td><td>0</td><td>24</td><td>4</td></tr></tbody></table></div>
+  <figure class="demo" id="d-rm2" style="margin-top:16px">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>1. Période d'étude · 2. Ordonnançabilité · 3. Diagramme</b><small>Le test échoue… mais le diagramme tranche.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+</section>
+
+<!-- ============================ 10. DM ============================ -->
+<section class="sec" id="s10">
+  <div class="sec-head">
+    <span class="sec-num">Section 10</span>
+    <h2>Deadline Monotonic (DM)</h2>
+    <p class="lead">Algorithme temps réel <b>préemptif</b>, à <b>priorités statiques</b>, présenté comme optimal dans le cours.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">Critère de priorité</span><p>La priorité est fixée par le <b>délai critique Dᵢ</b> : <b>plus l'échéance est courte, plus la priorité est élevée.</b></p></div>
+    <div class="card c-red reveal"><span class="kicker">Préemption</span><p>Le processeur interrompt la tâche en cours si une tâche se réveille avec une échéance <b>plus stricte</b> (plus petite).</p></div>
+  </div>
+  <div class="formula">Σ Cᵢ / Dᵢ ≤ n × (2<sup>1/n</sup> − 1)<small>Test suffisant : la charge est calculée avec les <b>échéances D</b> au lieu des périodes P</small></div>
+  <div class="callout info reveal"><span class="ct">RM ou DM ?</span><p>Quand D = P pour toutes les tâches, DM et RM donnent <b>le même ordre</b>. Ils diffèrent dès qu'une tâche a D &lt; P, comme B dans l'exemple ci-dessous.</p></div>
+
+  <h3 class="h3"><span class="sn">10.1</span>Exemple : les mêmes tâches A et B qu'en RM</h3>
+  <figure class="demo" id="d-dm1">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>DM : cette fois B (D = 5) passe avant A (D = 6)</b><small>Compare avec RM, exemple 1.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">10.2</span>Exemple en 3 étapes</h3>
+  <div class="tw reveal" style="max-width:600px"><table><thead><tr><th>Tâche</th><th>Arrivée</th><th>Période</th><th>Échéance</th><th>Exécution</th></tr></thead><tbody><tr><td>T0</td><td>0</td><td>6</td><td>5</td><td>2</td></tr><tr><td>T1</td><td>0</td><td>8</td><td>4</td><td>3</td></tr><tr><td>T2</td><td>0</td><td>24</td><td>20</td><td>4</td></tr></tbody></table></div>
+  <figure class="demo" id="d-dm2" style="margin-top:16px">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>DM : période d'étude, test, diagramme</b><small>Priorités : T1 (D = 4) &gt; T0 (D = 5) &gt; T2 (D = 20).</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+</section>
+
+<!-- ============================ 11. EDF ============================ -->
+<section class="sec" id="s11">
+  <div class="sec-head">
+    <span class="sec-num">Section 11</span>
+    <h2>Earliest Deadline First (EDF)</h2>
+    <p class="lead">« Celui qui a l'échéance la plus proche, c'est celui qui s'exécute le premier. » Algorithme <b>dynamique</b> et <b>préemptif</b>.</p>
+  </div>
+  <div class="grid g3">
+    <div class="card c-purple reveal"><span class="kicker">Priorité dynamique</span><p>Contrairement à RM et DM, la priorité d'une tâche <b>change au cours du temps</b>.</p></div>
+    <div class="card c-yellow reveal"><span class="kicker">Critère d'urgence</span><p>À chaque décision, la priorité maximale va à la tâche dont l'<b>échéance absolue</b> (la date d) est <b>la plus proche</b>.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Préemption</span><p>Une tâche qui se réveille avec une échéance plus proche <b>interrompt immédiatement</b> la tâche en cours.</p></div>
+  </div>
+  <div class="formula">U = Σ Cᵢ / Pᵢ ≤ 1<small>Test de charge : ordonnançable par EDF <b>si et seulement si</b> U ≤ 1</small></div>
+  <div class="callout retenir reveal"><span class="ct">Efficacité</span><p>RM et DM sont limités par U<sub>LUB</sub>(n) (environ 0,78 pour 3 tâches). EDF peut théoriquement utiliser le processeur <b>jusqu'à 100 %</b>.</p></div>
+
+  <h3 class="h3"><span class="sn">11.1</span>Exemple : A (C = 2, D = 4, P = 6), B (C = 3, D = 8, P = 8), C (C = 1, D = 3, P = 4)</h3>
+  <figure class="demo" id="d-edf">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>EDF : à chaque instant, l'échéance la plus proche</b><small>Toutes réveillées à r₀ = 0.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+</section>
+
+<!-- ============================ 12. RÉCAP + LABO ============================ -->
+<section class="sec" id="s12">
+  <div class="sec-head">
+    <span class="sec-num">Section 12</span>
+    <h2>Récapitulatif et labo</h2>
+    <p class="lead">Le tableau comparatif du cours, la méthode à appliquer en exercice, puis un labo pour vérifier tes calculs.</p>
+  </div>
+  <div class="tw reveal"><table>
+    <thead><tr><th>Algorithme</th><th>Type de priorité</th><th>Critère de priorité</th><th>Condition d'ordonnançabilité</th></tr></thead>
+    <tbody>
+      <tr><th>Rate Monotonic (RM)</th><td>Statique</td><td>Période la plus courte</td><td>Σ Cᵢ/Pᵢ ≤ n(2<sup>1/n</sup> − 1)</td></tr>
+      <tr><th>Deadline Monotonic (DM)</th><td>Statique</td><td>Échéance la plus courte</td><td>Σ Cᵢ/Dᵢ ≤ n(2<sup>1/n</sup> − 1)</td></tr>
+      <tr><th>Earliest Deadline First (EDF)</th><td>Dynamique</td><td>Échéance la plus proche</td><td>U = Σ Cᵢ/Pᵢ ≤ 1</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="h3"><span class="sn">12.1</span>La méthode d'un exercice (comme dans le cours)</h3>
+  <div class="flow">
+    <div class="fnode reveal" style="--i:0"><span class="fn">1</span><div><h4>Période d'étude</h4><p>L = PPCM des périodes.</p></div></div>
+    <div class="fnode reveal" style="--i:1"><span class="fn">2</span><div><h4>Ordonnançabilité</h4><p>Calculer la charge et la comparer : U<sub>LUB</sub>(n) pour RM et DM, 1 pour EDF. Test non vérifié en RM/DM → on ne conclut pas encore.</p></div></div>
+    <div class="fnode reveal" style="--i:2"><span class="fn">3</span><div><h4>Diagramme temporel</h4><p>Tracer sur [0, L] en suivant la règle de priorité, puis vérifier que chaque tâche finit avant son échéance.</p></div></div>
+  </div>
+
+  <h3 class="h3"><span class="sn">LAB</span>Calcule à la main, puis vérifie ici</h3>
+  <div class="calc reveal" id="calc">
+    <div class="btns"><span class="small muted" style="align-self:center">Charger un exemple du cours :</span>
+      <button class="btn sm" type="button" data-ex="rm1">RM ex. 1</button><button class="btn sm" type="button" data-ex="rm2">RM ex. 2</button><button class="btn sm" type="button" data-ex="dm2">DM ex.</button><button class="btn sm" type="button" data-ex="edf">EDF ex.</button><button class="btn sm" type="button" data-ex="hyp">Hyperpériode</button></div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Tâche</th><th>C</th><th>D</th><th>P</th></tr></thead>
+      <tbody id="calc-rows"></tbody>
+    </table></div>
+    <p class="small muted" style="margin:0">Laisse C vide pour ignorer une ligne. Toutes les tâches sont réveillées à t = 0.</p>
+    <div class="btns"><label class="small" style="align-self:center">Algorithme :</label><select id="calc-alg"><option value="RM">Rate Monotonic</option><option value="DM">Deadline Monotonic</option><option value="EDF">EDF</option></select><button class="btn primary" type="button" id="calc-go">Calculer et tracer</button></div>
+    <div id="calc-out"></div>
+  </div>
+</section>
+
+<!-- ============================ RÉVISION ============================ -->
+<section class="sec" id="revision">
+  <div class="sec-head">
+    <span class="sec-num">Révision</span>
+    <h2>Cartes de révision</h2>
+    <p class="lead">Lis la question, réponds dans ta tête, puis retourne la carte.</p>
+  </div>
+  <div id="fc"></div>
+</section>
+
+<!-- ============================ QUIZ ============================ -->
+<section class="sec" id="quiz">
+  <div class="sec-head">
+    <span class="sec-num">Évaluation</span>
+    <h2>Quiz du chapitre 5</h2>
+    <p class="lead">16 questions corrigées et expliquées. Ton meilleur score est enregistré sur cet appareil.</p>
+  </div>
+  <div id="quizbox"></div>
+
+  <nav class="nextprev">
+    <a class="np" href="chapitre4.html"><small>← Chapitre précédent</small><b>04 · Interblocage</b></a>
+    <a class="np r" href="index.html"><small>Retour</small><b>Accueil →</b></a>
+  </nav>
+  <footer class="foot"><span>Chapitre 5 — Ordonnancement temps réel</span><span>Contenu conforme au support du cours.</span></footer>
+</section>
+
+</div></main>
+
+<aside class="rail" aria-label="Dans cette section">
+  <div class="rail-box"><div class="rail-t">Dans cette section</div><div id="rail-sec" style="font:700 14px var(--display);margin-bottom:10px"></div><ul class="rail-toc" id="rail-toc"></ul></div>
+  <div class="rail-box"><div class="rail-t">Progression</div><div class="rail-card"><div class="big"><span data-seen>0</span><small> / <span data-total>15</span> sections</small></div><div class="bar"><i></i></div><div class="small">Meilleur quiz : <b data-best="ch5" data-of="16">—</b></div></div></div>
+  <div class="rail-box"><div class="rail-links"><a href="#revision">Cartes de révision <span>→</span></a><a href="#quiz">Quiz <span>→</span></a></div></div>
+</aside>
+</div>
+
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+const {Demo, Gantt, Quiz, Flashcards, esc} = PTR;
+
+/* Chronogramme à partir d'une séquence : un caractère = une unité de temps.
+   key : caractère → tâche · ready : [tâche, arrivée, fin] · per : {tâche:[P,D]} → flèches ↑ / ↓
+   steps : [{to, txt}] → les cases t < to apparaissent à cette étape. */
+function G(id, o){
+  const S = o.steps, key = o.key || {}, seq = o.seq || '', cells = [];
+  const stepOf = t => { for (let k = 0; k < S.length; k++) if (t < S[k].to) return k; return S.length - 1; };
+  [...seq].forEach((ch, t) => { if (key[ch]) cells.push([key[ch], t, 'run', stepOf(t), (o.lab && o.lab[t]) || '']); });
+  (o.ready || []).forEach(([r, a, f]) => { for (let t = a; t < f; t++) if (key[seq[t]] !== r) cells.push([r, t, 'ready', stepOf(t)]); });
+  const mk = (o.mk || []).slice();
+  if (o.per) for (const r in o.per) { const [P, D] = o.per[r]; for (let t = 0; t <= o.n; t += P) { mk.push([r, t, '↑', '', 0]); if (D < P && t + D <= o.n) mk.push([r, t + D, '↓', 'dl', 0]); } }
+  mk.forEach(([r, t, txt, cls, st]) => { let c = 'mk ' + (cls || ''); if (t >= o.n) { t = o.n - 1; c += ' end'; } cells.push([r, t, c, st || 0, txt]); });
+  return Gantt(id, {n: o.n, rows: o.rows, bands: o.bands || [], cells, steps: S});
+}
+const C1 = 'var(--t1)', C2 = 'var(--t2)', C3 = 'var(--t3)', C4 = 'var(--t4)';
+
+/* ---------- 1. ordonnanceur ---------- */
+Demo('d-sched', [
+  {pos:{T1:[15,24],T2:[15,52],T3:[15,80]},st:{T1:'wait',T2:'wait',T3:'wait'},v:{choix:'—',cpu:'libre',pol:'choix selon la politique'},c:{sch:'',cpu:'',ready:'active'},txt:`Trois threads sont <b>prêts</b> (Ready) : T1 acquisition (importance <b>élevée</b>), T2 traitement (<b>moyenne</b>), T3 affichage (<b>faible</b>). Mais il n'y a qu'<b>un seul cœur</b>.`},
+  {v:{choix:'T1',pol:'importance élevée'},c:{sch:'used'},txt:`L'<b>ordonnanceur</b> applique sa politique. Ici, on veut l'acquisition d'abord : il <b>sélectionne T1</b>.`},
+  {pos:{T1:[83,50]},st:{T1:'run'},v:{cpu:'T1'},c:{cpu:'ok'},txt:`T1 → CPU : T1 s'exécute. T2 et T3 restent dans la file des threads prêts.`},
+  {pos:{T1:[49,88],T2:[83,50]},st:{T1:'done',T2:'run'},v:{choix:'T2',pol:'importance moyenne',cpu:'T2'},txt:`T1 a terminé. L'ordonnanceur choisit à nouveau : <b>T2</b> (traitement) prend le CPU.`},
+  {pos:{T2:[60,88],T3:[83,50]},st:{T2:'done',T3:'run'},v:{choix:'T3',pol:'importance faible',cpu:'T3'},txt:`T2 a terminé. Il ne reste que <b>T3</b> (affichage) : il prend le CPU.`},
+  {pos:{T3:[71,88]},st:{T3:'done'},v:{choix:'—',pol:'plus rien de prêt',cpu:'libre'},c:{cpu:'',sch:'',ready:''},txt:`Ordre obtenu : acquisition → traitement → affichage, comme le voulait l'application. À chaque instant, <b>un seul</b> thread a utilisé le cœur.`}
+]);
+
+/* ---------- 2. états ---------- */
+Demo('d-states', [
+  {pos:{T1:[7,28],T2:[13,28],T3:[19,28]},st:{},c:{zc:'active'},txt:`Trois threads viennent d'être créés : état <b>Created</b>.`},
+  {pos:{T1:[35,28],T2:[43,28],T3:[51,28]},st:{T1:'wait',T2:'wait',T3:'wait'},c:{zc:'',zr:'active'},lab:{T1:'prêt',T2:'prêt',T3:'prêt'},txt:`<b>Création du thread</b> → ils passent à l'état <b>Ready</b> : prêts, ils attendent le CPU.`},
+  {pos:{T2:[81,28]},st:{T2:'run'},c:{zu:'ok'},lab:{T1:'prêt',T3:'prêt'},txt:`<b>Attribution du CPU</b> : l'ordonnanceur choisit T2 → <b>Running</b>.`},
+  {pos:{T2:[43,76]},st:{T2:'blocked'},c:{zu:'',zb:'bad'},lab:{T1:'prêt',T3:'prêt',T2:'sémaphore'},txt:`T2 fait <code>sem_wait()</code> mais le sémaphore est à 0 : <b>blocage</b> → état <b>Blocked</b>. Il libère le CPU.`},
+  {pos:{T1:[81,28]},st:{T1:'run'},c:{zu:'ok'},lab:{T3:'prêt',T2:'sémaphore'},txt:`L'ordonnanceur donne le CPU à T1 (calcul). Situation du cours : <b>T1 Running</b>, <b>T2 Blocked</b>, <b>T3 Ready</b>.`},
+  {pos:{T1:[43,28],T3:[81,28]},st:{T1:'wait',T3:'run'},lab:{T1:'prêt',T2:'sémaphore'},txt:`T1 libère le processeur ou est <b>préempté</b> : il retourne en Ready. L'ordonnanceur peut alors <b>sélectionner T3</b>.`},
+  {pos:{T2:[51,28]},st:{T2:'woken'},c:{zb:''},lab:{T1:'prêt',T2:'réveillé'},txt:`Un autre thread fait <code>sem_post()</code> : la ressource est disponible. <b>Réveil</b> de T2 → il revient en <b>Ready</b> (pas directement en Running !).`},
+  {pos:{T3:[81,76]},st:{T3:'done'},c:{zt:'ok'},lab:{T1:'prêt',T2:'prêt'},txt:`T3 a fini : <b>fin de l'exécution</b> → <b>Terminated</b>. L'ordonnanceur choisira entre T1 et T2, les deux threads prêts.`}
+]);
+
+/* ---------- 3. préemptif / non préemptif ---------- */
+const R12 = [{id:'T2',p:'haute',c:C4},{id:'T1',p:'basse',c:C1}];
+G('d-pre', {n:8, rows:R12, key:{1:'T1',2:'T2'}, seq:'1122111.', ready:[['T1',0,7],['T2',2,4]], mk:[['T1',0,'↑'],['T2',2,'↑']],
+  steps:[
+    {to:0, txt:`T1 (priorité basse) doit travailler 5 u.t. ; T2 (priorité haute) arrive à t = 2 pour 2 u.t. Règle : <b>préemptive</b>.`},
+    {to:2, txt:`t = 0–2 : T1 est seul, il s'exécute.`},
+    {to:4, txt:`t = 2 : T2 arrive. Il est plus prioritaire → <b>préemption</b> : T1 est interrompu (il retourne en Ready) et T2 prend le CPU tout de suite.`},
+    {to:7, txt:`t = 4 : T2 a fini. T1 <b>reprend là où il s'était arrêté</b> et finit à 7.`},
+    {to:8, txt:`Bilan : T2 n'a <b>pas attendu</b> du tout → bonne réactivité. Mais T1 a été coupé en plein travail → il faut protéger les données partagées.`}
+  ]});
+G('d-nopre', {n:8, rows:R12, key:{1:'T1',2:'T2'}, seq:'1111122.', ready:[['T1',0,5],['T2',2,7]], mk:[['T1',0,'↑'],['T2',2,'↑']],
+  steps:[
+    {to:0, txt:`Même scénario, mais règle <b>non préemptive</b>.`},
+    {to:2, txt:`t = 0–2 : T1 s'exécute.`},
+    {to:5, txt:`t = 2 : T2 arrive, plus prioritaire… mais il ne peut <b>pas</b> interrompre T1. Il attend que T1 libère le CPU.`},
+    {to:7, txt:`t = 5 : T1 a fini → T2 s'exécute de 5 à 7.`},
+    {to:8, txt:`Bilan : T2 a attendu <b>3 u.t.</b> malgré sa priorité haute → réactivité limitée. En échange, le système est plus simple.`}
+  ]});
+
+/* ---------- 4. priorité (figure du cours) ---------- */
+G('d-prio', {n:6, rows:[{id:'T1',p:'P haute',c:C4},{id:'T2',p:'P basse',c:C1}], key:{1:'T1',2:'T2'}, seq:'21122.', ready:[['T2',0,5]],
+  mk:[['T2',0,'↑'],['T1',1,'↑'],['T2',4,'↓','dl'],['T1',5,'↓','dl']],
+  bands:[{from:4,to:4,step:3,label:'T2 RATÉE'}],
+  steps:[
+    {to:0, txt:`T2 : arrive à 0, 3 u.t. de travail, échéance <b>4</b>. T1 : arrive à 1, 2 u.t., échéance <b>5</b>. Priorité : <b>P(T1) &gt; P(T2)</b>.`},
+    {to:1, txt:`t = 0 : T2 est seul → il s'exécute.`},
+    {to:3, txt:`t = 1 : T1 arrive. Il est plus prioritaire → il prend le processeur (« T1 est alloué au processeur en priorité »).`},
+    {to:5, txt:`t = 3 : T1 a fini (à temps, avant 5). T2 reprend… mais il lui reste 2 u.t. : il finit à <b>5 &gt; 4</b>. <b>T2 rate son échéance.</b>`},
+    {to:6, txt:`Si on avait donné le CPU à T2 jusqu'à 3, T2 finissait à 3 (≤ 4) et T1 à 5 (≤ 5) : <b>les deux</b> échéances étaient tenues. La priorité fixe a fait le mauvais choix.`}
+  ]});
+
+/* ---------- 5. politiques classiques ---------- */
+const R3 = [{id:'T0',p:'',c:C1},{id:'T1',p:'',c:C2},{id:'T2',p:'',c:C3}], K3 = {0:'T0',1:'T1',2:'T2'};
+G('d-fifo', {n:15, rows:R3, key:K3, seq:'.00000000112222', ready:[['T0',1,9],['T1',2,11],['T2',4,15]], mk:[['T0',1,'↑'],['T1',2,'↑'],['T2',4,'↑']],
+  steps:[
+    {to:0, txt:`T0 (C = 8, arrive à 1), T1 (C = 2, arrive à 2), T2 (C = 4, arrive à 4). Règle : <b>ordre d'arrivée</b>, et chaque tâche va <b>jusqu'au bout</b>.`},
+    {to:1, txt:`t = 0 : aucune tâche n'est arrivée : le CPU est libre.`},
+    {to:9, txt:`t = 1 : T0 arrive le premier → il s'exécute jusqu'à sa fin (t = 9). T1 (arrivé à 2) puis T2 (arrivé à 4) se rangent <b>en fin de file</b> et attendent (cases pointillées).`},
+    {to:11, txt:`t = 9 : T1, arrivé en deuxième, s'exécute de 9 à 11.`},
+    {to:15, txt:`t = 11 : T2 s'exécute de 11 à 15. Bilan : T1 a attendu <b>7 u.t.</b> pour seulement 2 u.t. de travail : une longue tâche en tête retarde les courtes.`}
+  ]});
+G('d-sjf', {n:14, rows:R3, key:K3, seq:'11222200000000', ready:[['T0',0,14],['T1',0,2],['T2',0,6]], mk:[['T0',0,'↑'],['T1',0,'↑'],['T2',0,'↑']],
+  steps:[
+    {to:0, txt:`Les trois arrivent à t = 0. Coûts : T0 = 8, T1 = 2, T2 = 4. Règle : la <b>plus courte</b> d'abord.`},
+    {to:2, txt:`La plus courte est T1 (2) : elle s'exécute de 0 à 2.`},
+    {to:6, txt:`Ensuite T2 (4) : de 2 à 6.`},
+    {to:14, txt:`Enfin T0 (8) : de 6 à 14. Bilan : temps d'attente moyen = (6 + 0 + 2) / 3 = <b>2,67</b>, le plus petit possible. Mais si des tâches courtes arrivaient sans cesse, T0 pourrait attendre indéfiniment (<b>famine</b>).`}
+  ]});
+G('d-rr', {n:14, rows:R3, key:K3, seq:'00110022002200', ready:[['T0',0,14],['T1',1,4],['T2',3,12]], mk:[['T0',0,'↑'],['T1',1,'↑'],['T2',3,'↑']],
+  steps:[
+    {to:0, txt:`T0 (C = 8, arrive à 0), T1 (C = 2, arrive à 1), T2 (C = 4, arrive à 3). Quantum <b>q = 2</b>.`},
+    {to:2, txt:`t = 0–2 : T0 est seul, il utilise son quantum. T1 arrive à 1. File : <b>[T1, T0]</b> (T0 non fini retourne à la fin).`},
+    {to:4, txt:`t = 2–4 : T1 s'exécute et <b>termine</b> (C = 2). T2 est arrivé à 3. File : <b>[T0, T2]</b>.`},
+    {to:6, txt:`t = 4–6 : T0 (reste 4). File : <b>[T2, T0]</b>.`},
+    {to:8, txt:`t = 6–8 : T2 (reste 2). File : <b>[T0, T2]</b>.`},
+    {to:10, txt:`t = 8–10 : T0 (reste 2). File : <b>[T2, T0]</b>.`},
+    {to:12, txt:`t = 10–12 : T2 <b>termine</b>.`},
+    {to:14, txt:`t = 12–14 : T0 <b>termine</b>. Bilan : chaque tâche a avancé régulièrement : c'est l'<b>équité</b> du tourniquet.`}
+  ]});
+G('d-pf', {n:16, rows:[{id:'T1',p:'prio 2',c:C2},{id:'T0',p:'prio 1',c:C1},{id:'T2',p:'prio 1',c:C3}], key:K3, seq:'1111110022002200', ready:[['T0',0,16],['T1',0,6],['T2',0,14]], mk:[['T0',0,'↑'],['T1',0,'↑'],['T2',0,'↑']],
+  steps:[
+    {to:0, txt:`Tout le monde arrive à 0. T1 est seul au niveau <b>2</b> ; T0 et T2 sont au niveau <b>1</b>.`},
+    {to:6, txt:`Niveau le plus haut d'abord : T1 s'exécute de 0 à 6. T0 et T2 ne peuvent pas passer : une tâche plus prioritaire est prête.`},
+    {to:8, txt:`T1 a fini. Niveau 1 : T0 et T2 se partagent le CPU en <b>tourniquet</b>. T0 : 6–8.`},
+    {to:10, txt:`T2 : 8–10.`},
+    {to:12, txt:`T0 : 10–12.`},
+    {to:14, txt:`T2 : 12–14, il <b>termine</b> (4 u.t. au total).`},
+    {to:16, txt:`T0 : 14–16, il <b>termine</b> (6 u.t. au total).`}
+  ]});
+
+/* ---------- 7. tâches temps réel ---------- */
+G('d-task', {n:11, rows:[{id:'Tᵢ',p:'',c:'var(--yellow)'}], key:{T:'Tᵢ'}, seq:'...TTTT....', ready:[['Tᵢ',1,7]], mk:[['Tᵢ',1,'↑'],['Tᵢ',9,'↓','dl']], lab:{3:'s'},
+  steps:[
+    {to:0, txt:`Une tâche Tᵢ. La flèche ↑ marque son <b>réveil</b>, la flèche ↓ son <b>échéance</b>.`},
+    {to:3, txt:`<b>rᵢ = 1</b> : la tâche se réveille (demande d'activation). Elle est prête mais n'a pas encore le CPU : elle attend.`},
+    {to:7, txt:`<b>sᵢ = 3</b> : début de l'exécution. Elle utilise <b>C = 4</b> unités de processeur (son pire temps d'exécution) et se termine à <b>fᵢ = 7</b>.`},
+    {to:11, txt:`<b>dᵢ = 9</b> : l'échéance. Ici fᵢ = 7 ≤ dᵢ = 9 : le résultat est arrivé à temps. Après dᵢ, il ne serait plus pertinent.`}
+  ]});
+G('d-per', {n:17, rows:[{id:'T',p:'',c:'var(--yellow)'}], key:{T:'T'}, seq:'.TTT.....TTT.....', ready:[['T',0,4],['T',8,12]], per:{T:[8,6]},
+  steps:[
+    {to:0, txt:`Tâche périodique : <b>P = 8</b> (période), <b>D = 6</b> (délai critique), <b>C = 3</b>. Elle se réveille à r₀ = 0, r₁ = 8, r₂ = 16…`},
+    {to:4, txt:`Première activation : réveil r₀ = 0, échéance <b>d₀ = r₀ + D = 6</b>. Elle s'exécute de s₀ = 1 à f₀ = 4 ≤ 6 ✓.`},
+    {to:12, txt:`Deuxième activation : réveil r₁ = 8, échéance <b>d₁ = 8 + 6 = 14</b>. Exécution de s₁ = 9 à f₁ = 12 ≤ 14 ✓.`},
+    {to:17, txt:`Et ainsi de suite : chaque période apporte <b>un nouveau travail C</b> et <b>une nouvelle échéance</b>. Entre d et le réveil suivant, la tâche n'a rien à faire.`}
+  ]});
+
+/* ---------- 8. hyperpériode ---------- */
+const mkEvery = (r, P, n, st) => { const a = []; for (let t = 0; t <= n; t += P) a.push([r, t, '↑', '', st]); return a; };
+G('d-hyper', {n:25, rows:[{id:'T0',p:'P=4',c:C1},{id:'T1',p:'P=6',c:C2},{id:'T2',p:'P=8',c:C3}],
+  mk:[].concat(mkEvery('T0',4,24,1), mkEvery('T1',6,24,2), mkEvery('T2',8,24,3)),
+  bands:[{from:24,to:24,step:4,label:'24',cls:'okb'}],
+  steps:[
+    {to:0, txt:`Trois tâches synchrones : toutes se réveillent à t = 0.`},
+    {to:0, txt:`T0 (P = 4) se réveille à 0, 4, 8, 12, 16, 20, 24…`},
+    {to:0, txt:`T1 (P = 6) se réveille à 0, 6, 12, 18, 24…`},
+    {to:0, txt:`T2 (P = 8) se réveille à 0, 8, 16, 24…`},
+    {to:0, txt:`À <b>t = 24</b>, les trois se réveillent <b>ensemble</b>, exactement comme à t = 0 : tout recommence. 24 est le plus petit multiple commun de 4, 6 et 8 : <b>L = PPCM(4, 6, 8) = 24</b>. Le cycle complet est [0, 24].`}
+  ]});
+
+/* ---------- 9. RM ---------- */
+const RAB = [{id:'A',p:'P=6',c:C1},{id:'B',p:'P=8',c:C2}];
+G('d-rm1', {n:24, rows:RAB, key:{A:'A',B:'B'}, seq:'AABBB.AABBB.AA..BBAAB...', per:{A:[6,6],B:[8,5]},
+  steps:[
+    {to:0, txt:`<b>Test</b> : U = 2/6 + 3/8 = 0,333 + 0,375 = <b>0,708 ≤ U<sub>LUB</sub>(2) = 0,828</b> → condition vérifiée : <b>ordonnançable par RM</b>. On trace quand même sur L = PPCM(6, 8) = 24. Priorité RM : A (P = 6) &gt; B (P = 8).`},
+    {to:2, txt:`t = 0 : A et B se réveillent. A est plus prioritaire → A s'exécute de 0 à 2.`},
+    {to:5, txt:`B s'exécute de 2 à 5. Échéance de B : 0 + D = 5 → fini juste à temps ✓.`},
+    {to:6, txt:`t = 5–6 : plus rien à faire, le CPU est libre.`},
+    {to:11, txt:`t = 6 : A se réveille → 6–8 ✓. t = 8 : B se réveille (échéance 13) → 8–11 ✓.`},
+    {to:16, txt:`t = 12 : A → 12–14 ✓. Puis le CPU est libre jusqu'à 16.`},
+    {to:21, txt:`t = 16 : B se réveille (échéance 21) et commence. t = 18 : A se réveille, il est plus prioritaire → <b>préemption</b> de B. A : 18–20, puis B finit à 21 ✓.`},
+    {to:24, txt:`Bilan : toutes les échéances sont respectées sur [0, 24], donc pour toujours.`}
+  ]});
+const R3P = [{id:'T0',p:'P=6',c:C1},{id:'T1',p:'P=8',c:C2},{id:'T2',p:'P=24',c:C3}];
+G('d-rm2', {n:24, rows:R3P, key:K3, seq:'001112001112002211001...', per:{T0:[6,6],T1:[8,8],T2:[24,24]},
+  steps:[
+    {to:0, txt:`<b>1. Période d'étude</b> : L = PPCM(6, 8, 24) = <b>24</b>.<br><b>2. Ordonnançabilité</b> : U = 2/6 + 3/8 + 4/24 = 0,333 + 0,375 + 0,167 = <b>0,875 &gt; U<sub>LUB</sub>(3) = 0,780</b>. Le test n'est pas vérifié : <b>on ne peut pas conclure</b>.<br><b>3. Diagramme</b> : priorités RM : T0 (P = 6) &gt; T1 (P = 8) &gt; T2 (P = 24).`},
+    {to:2, txt:`t = 0 : tout le monde se réveille. T0 (le plus prioritaire) : 0–2.`},
+    {to:5, txt:`T1 : 2–5.`},
+    {to:6, txt:`T2 commence : 5–6 (1 u.t. sur 4).`},
+    {to:8, txt:`t = 6 : T0 se réveille → il <b>préempte</b> T2 : 6–8.`},
+    {to:11, txt:`t = 8 : T1 se réveille → 8–11.`},
+    {to:12, txt:`T2 continue : 11–12 (2 sur 4).`},
+    {to:14, txt:`t = 12 : T0 → 12–14.`},
+    {to:16, txt:`T2 : 14–16 → T2 <b>termine à 16 ≤ 24</b> ✓.`},
+    {to:18, txt:`t = 16 : T1 se réveille → 16–18.`},
+    {to:21, txt:`t = 18 : T0 se réveille → préemption de T1 : 18–20. T1 finit à 21 ≤ 24 ✓.`},
+    {to:24, txt:`Bilan : toutes les échéances sont respectées. Le système est <b>ordonnançable par RM</b>, même si le test de charge ne permettait pas de l'affirmer.`}
+  ]});
+
+/* ---------- 10. DM ---------- */
+G('d-dm1', {n:24, rows:[{id:'A',p:'D=6',c:C1},{id:'B',p:'D=5',c:C2}], key:{A:'A',B:'B'}, seq:'BBBAA.AABBB.AA..BBBAA...', per:{A:[6,6],B:[8,5]},
+  steps:[
+    {to:0, txt:`Priorité DM : la plus petite échéance D. B (D = 5) &gt; A (D = 6). <b>Test</b> : Σ C/D = 2/6 + 3/5 = 0,333 + 0,600 = <b>0,933 &gt; 0,828</b> → non vérifié → on trace sur L = 24.`},
+    {to:3, txt:`t = 0 : B (plus prioritaire) : 0–3. Fini à 3 ≤ 5 ✓.`},
+    {to:5, txt:`A : 3–5. Fini à 5 ≤ 6 ✓.`},
+    {to:8, txt:`CPU libre de 5 à 6. t = 6 : A se réveille → 6–8 ✓.`},
+    {to:11, txt:`t = 8 : B se réveille (échéance 13) → 8–11 ✓.`},
+    {to:16, txt:`t = 12 : A → 12–14 ✓. CPU libre jusqu'à 16.`},
+    {to:19, txt:`t = 16 : B se réveille (échéance 21) → 16–19. À t = 18, A se réveille mais B est plus prioritaire : <b>A attend</b>.`},
+    {to:24, txt:`A : 19–21 ≤ 24 ✓. Bilan : <b>ordonnançable par DM</b>. Même résultat qu'en RM, mais l'ordre est différent.`}
+  ]});
+G('d-dm2', {n:24, rows:[{id:'T0',p:'D=5',c:C1},{id:'T1',p:'D=4',c:C2},{id:'T2',p:'D=20',c:C3}], key:K3, seq:'111002001112002211100...', per:{T0:[6,5],T1:[8,4],T2:[24,20]},
+  steps:[
+    {to:0, txt:`<b>1.</b> L = PPCM(6, 8, 24) = <b>24</b>.<br><b>2.</b> Σ C/D = 2/5 + 3/4 + 4/20 = 0,40 + 0,75 + 0,20 = <b>1,35 &gt; 0,780</b> → test non vérifié.<br><b>3.</b> Diagramme avec T1 (D = 4) &gt; T0 (D = 5) &gt; T2 (D = 20).`},
+    {to:3, txt:`t = 0 : T1 : 0–3. Fini à 3 ≤ 4 ✓.`},
+    {to:5, txt:`T0 : 3–5. Fini à 5 ≤ 5 ✓ (juste à temps).`},
+    {to:6, txt:`T2 commence : 5–6.`},
+    {to:8, txt:`t = 6 : T0 se réveille (échéance 11) → préemption de T2 : 6–8 ✓.`},
+    {to:11, txt:`t = 8 : T1 se réveille (échéance 12) → 8–11 ✓.`},
+    {to:12, txt:`T2 : 11–12.`},
+    {to:14, txt:`t = 12 : T0 (échéance 17) → 12–14 ✓.`},
+    {to:16, txt:`T2 : 14–16 → T2 <b>termine à 16 ≤ 20</b> ✓.`},
+    {to:19, txt:`t = 16 : T1 (échéance 20) → 16–19 ✓. À t = 18, T0 se réveille mais T1 est plus prioritaire.`},
+    {to:24, txt:`T0 : 19–21 ≤ 23 ✓. Bilan : <b>ordonnançable par DM</b>, alors que Σ C/D dépassait même 1.`}
+  ]});
+
+/* ---------- 11. EDF ---------- */
+G('d-edf', {n:24, rows:[{id:'A',p:'D=4 P=6',c:C1},{id:'B',p:'D=8 P=8',c:C2},{id:'C',p:'D=3 P=4',c:C3}], key:{A:'A',B:'B',C:'C'}, seq:'CAABCBBAACBBCAABCBAACBB.', per:{A:[6,4],B:[8,8],C:[4,3]},
+  steps:[
+    {to:0, txt:`<b>Test</b> : U = 2/6 + 3/8 + 1/4 = 0,333 + 0,375 + 0,250 = <b>0,958 ≤ 1</b> → <b>ordonnançable par EDF</b>. L = PPCM(6, 8, 4) = 24. Règle : la tâche prête dont l'<b>échéance absolue d = r + D</b> est la plus proche.`},
+    {to:1, txt:`t = 0 : échéances A : 4, B : 8, C : 3. La plus proche est C → C : 0–1 ✓.`},
+    {to:3, txt:`A (4) est plus proche que B (8) → A : 1–3 ✓.`},
+    {to:4, txt:`B commence : 3–4.`},
+    {to:5, txt:`t = 4 : C se réveille, échéance 4 + 3 = <b>7</b> &lt; 8 (B) → <b>C préempte B</b> : 4–5 ✓.`},
+    {to:7, txt:`B reprend : 5–7, fini à 7 ≤ 8 ✓. (À t = 6, A se réveille avec l'échéance 10 : B, à 8, reste plus urgent.)`},
+    {to:10, txt:`A : 7–9 ✓ (échéance 10). t = 8 : B (16) et C (11) se réveillent ; A (10) reste le plus urgent. Puis C : 9–10 ✓.`},
+    {to:12, txt:`B : 10–12.`},
+    {to:16, txt:`t = 12 : C (15) et A (16) se réveillent ; B a aussi 16. C est le plus proche : 12–13 ✓. A et B ont la <b>même échéance</b> 16 : on peut prendre l'une ou l'autre (ici A). A : 13–15, B : 15–16 ✓.`},
+    {to:21, txt:`t = 16 : C (19) → 16–17 ✓, puis B (24) : 17–18. t = 18 : A se réveille (22 &lt; 24) → préemption de B : 18–20 ✓. t = 20 : C (23) → 20–21 ✓.`},
+    {to:24, txt:`B termine : 21–23 ≤ 24 ✓. Bilan : <b>aucune échéance ratée</b>, comme le test U ≤ 1 l'annonçait. Remarque : la priorité de B a changé plusieurs fois, c'est une <b>priorité dynamique</b>.`}
+  ]});
+
+/* ---------- 12. labo ---------- */
+(function(){
+  const rows = document.getElementById('calc-rows'), out = document.getElementById('calc-out'), alg = document.getElementById('calc-alg');
+  const EX = {
+    rm1:{alg:'RM', t:[['A',2,6,6],['B',3,5,8]]},
+    rm2:{alg:'RM', t:[['T0',2,6,6],['T1',3,8,8],['T2',4,24,24]]},
+    dm2:{alg:'DM', t:[['T0',2,5,6],['T1',3,4,8],['T2',4,20,24]]},
+    edf:{alg:'EDF', t:[['A',2,4,6],['B',3,8,8],['C',1,3,4]]},
+    hyp:{alg:'RM', t:[['T0',1,4,4],['T1',1,6,6],['T2',2,8,8]]}
+  };
+  const NAMES = ['T0','T1','T2','T3'];
+  rows.innerHTML = NAMES.map((n, i) => '<tr><td><input data-f="n" value="' + n + '" aria-label="Nom de la tâche ' + (i + 1) + '"></td><td><input type="number" min="1" data-f="c" aria-label="C"></td><td><input type="number" min="1" data-f="d" aria-label="D"></td><td><input type="number" min="1" data-f="p" aria-label="P"></td></tr>').join('');
+  function load(k){
+    const e = EX[k]; alg.value = e.alg;
+    [...rows.children].forEach((tr, i) => { const t = e.t[i] || [NAMES[i], '', '', '']; const f = tr.querySelectorAll('input'); f[0].value = t[0]; f[1].value = t[1]; f[2].value = t[2]; f[3].value = t[3]; });
+    run();
+  }
+  const gcd = (a, b) => b ? gcd(b, a % b) : a, lcm = (a, b) => a / gcd(a, b) * b;
+  const f3 = x => x.toFixed(3).replace('.', ',');
+  function run(){
+    const T = [];
+    [...rows.children].forEach(tr => { const f = tr.querySelectorAll('input'); const c = +f[1].value, p = +f[3].value; let d = +f[2].value || p; if (c > 0 && p > 0) T.push({n: f[0].value || '?', c, d, p}); });
+    if (!T.length) { out.innerHTML = '<div class="res bad">Entre au moins une tâche (C et P).</div>'; return; }
+    const n = T.length, L = T.reduce((a, t) => lcm(a, t.p), 1);
+    const U = T.reduce((a, t) => a + t.c / t.p, 0), UD = T.reduce((a, t) => a + t.c / t.d, 0), ul = n * (Math.pow(2, 1 / n) - 1);
+    const a = alg.value;
+    let test;
+    if (a === 'RM') test = U <= ul + 1e-9 ? ['ok', 'U = ' + f3(U) + ' ≤ U<sub>LUB</sub>(' + n + ') = ' + f3(ul) + ' → <b>ordonnançable par RM</b> (condition suffisante vérifiée).'] : ['bad', 'U = ' + f3(U) + ' &gt; U<sub>LUB</sub>(' + n + ') = ' + f3(ul) + ' → test <b>non vérifié</b> : on ne peut pas conclure, regarde le diagramme.'];
+    else if (a === 'DM') test = UD <= ul + 1e-9 ? ['ok', 'Σ C/D = ' + f3(UD) + ' ≤ U<sub>LUB</sub>(' + n + ') = ' + f3(ul) + ' → <b>ordonnançable par DM</b> (test suffisant vérifié).'] : ['bad', 'Σ C/D = ' + f3(UD) + ' &gt; U<sub>LUB</sub>(' + n + ') = ' + f3(ul) + ' → test <b>non vérifié</b> : on ne peut pas conclure, regarde le diagramme.'];
+    else test = U <= 1 + 1e-9 ? ['ok', 'U = ' + f3(U) + ' ≤ 1 → <b>ordonnançable par EDF</b>.'] : ['bad', 'U = ' + f3(U) + ' &gt; 1 → <b>non ordonnançable</b> : plus de travail que de temps.'];
+    /* simulation sur [0, L] (limitée à 48 u.t. pour l'affichage) */
+    const H = Math.min(L, 48), rem = {}, dl = {}, seq = [], miss = [];
+    for (let t = 0; t < H; t++) {
+      T.forEach(x => { if (t % x.p === 0) { if (rem[x.n] > 0) miss.push(x.n + ' (activation de t = ' + (t - x.p) + ')'); rem[x.n] = x.c; dl[x.n] = t + x.d; } });
+      T.forEach(x => { if (rem[x.n] > 0 && t === dl[x.n]) miss.push(x.n + ' à t = ' + t); });
+      const ready = T.filter(x => rem[x.n] > 0);
+      if (!ready.length) { seq.push(null); continue; }
+      const k = a === 'RM' ? (x => x.p) : a === 'DM' ? (x => x.d) : (x => dl[x.n]);
+      const x = ready.reduce((b, y) => k(y) < k(b) ? y : b);
+      seq.push(x.n); rem[x.n]--;
+    }
+    const uniq = [...new Set(miss)];
+    const cols = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t4)'];
+    let h = '<div class="gh" style="grid-row:1;grid-column:1">t</div>';
+    for (let t = 0; t < H; t++) h += '<div class="gh" style="grid-row:1;grid-column:' + (t + 2) + '">' + t + '</div>';
+    T.forEach((x, i) => {
+      h += '<div class="gr" style="grid-row:' + (i + 2) + ';grid-column:1">' + esc(x.n) + '</div>';
+      for (let t = 0; t < H; t++) h += '<div class="gbg" style="grid-row:' + (i + 2) + ';grid-column:' + (t + 2) + '"></div>';
+      seq.forEach((s, t) => { if (s === x.n) h += '<div class="gc run" style="grid-row:' + (i + 2) + ';grid-column:' + (t + 2) + ';--c:' + cols[i] + '"></div>'; });
+      for (let t = 0; t < H; t += x.p) { h += '<div class="gc mk" style="grid-row:' + (i + 2) + ';grid-column:' + (t + 2) + '">↑</div>'; if (x.d < x.p && t + x.d < H) h += '<div class="gc mk dl" style="grid-row:' + (i + 2) + ';grid-column:' + (t + x.d + 2) + '">↓</div>'; }
+    });
+    const ok = !uniq.length;
+    out.innerHTML = '<div class="res"><div><b>1. Période d\'étude</b> : L = PPCM(' + T.map(x => x.p).join(', ') + ') = <b>' + L + '</b></div>' +
+      '<div><b>2. Test</b> : ' + test[1] + '</div></div>' +
+      '<div class="res ' + (ok ? 'ok' : 'bad') + '" style="margin-top:10px"><div><b>3. Diagramme ' + a + '</b> sur [0, ' + H + ']' + (H < L ? ' (affichage limité à 48 u.t.)' : '') + ' : ' + (ok ? 'toutes les échéances sont respectées ✓' : 'échéance ratée : ' + esc(uniq.join(', '))) + '</div></div>' +
+      '<div class="gwrap"><div class="gantt" style="grid-template-columns:54px repeat(' + H + ',1fr)">' + h + '</div></div>';
+  }
+  document.getElementById('calc-go').addEventListener('click', run);
+  document.querySelectorAll('#calc [data-ex]').forEach(b => b.addEventListener('click', () => load(b.dataset.ex)));
+  load('rm2');
+})();
+
+/* ---------- révision ---------- */
+Flashcards('fc', [
+  {k:'1', q:'Ordonnancement et ordonnanceur ?', a:'L\'<b>ordonnancement</b> est le mécanisme qui choisit le thread qui aura le processeur. L\'<b>ordonnanceur</b> est le composant du système qui fait ce choix.'},
+  {k:'2', q:'Les 5 états d\'un thread ?', a:'Created → Ready → Running → (Blocked → Ready) → Terminated. L\'ordonnanceur choisit seulement parmi les threads <b>Ready</b>.'},
+  {k:'3', q:'Préemptif ou non préemptif ?', a:'<b>Préemptif</b> : le thread en cours peut être interrompu (tâche plus prioritaire, fin de quantum). <b>Non préemptif</b> : il garde le CPU jusqu\'à sa fin, un blocage ou une cession volontaire.'},
+  {k:'4', q:'Priorité statique, temporelle, dynamique ?', a:'Statique : niveau fixe. Temporelle : ancienneté d\'utilisation (LRU). Dynamique : recalculée à chaque décision (attente, priorité précédente, ressources…).'},
+  {k:'5', q:'FIFO, SJF, tourniquet ?', a:'<b>FIFO</b> : ordre d\'arrivée, jusqu\'à la fin. <b>SJF</b> : la plus courte d\'abord (attente moyenne minimale, risque de famine). <b>Tourniquet</b> : quantum q chacun, retour en fin de file.'},
+  {k:'6', q:'Formules W, T, R ?', a:'W = F − A − C (attente). T = F − A (rotation). R = F − A (réponse, convention du cours).'},
+  {k:'7', q:'Paramètres d\'une tâche périodique ?', a:'r : réveil · C : pire temps d\'exécution · D : délai critique · P : période · d = r + D : échéance. Échéance sur requête : D = P.'},
+  {k:'8', q:'Période d\'étude L ?', a:'L = PPCM des périodes (tâches synchrones). Si c\'est ordonnançable sur [0, L], ça l\'est pour toujours.'},
+  {k:'8', q:'Facteur d\'occupation U ?', a:'U = Σ Cᵢ/Pᵢ : fraction du temps processeur consommée. U<sub>LUB</sub>(n) = n(2<sup>1/n</sup> − 1) : 0,828 pour 2 tâches, 0,780 pour 3.'},
+  {k:'9', q:'Rate Monotonic ?', a:'Priorité statique : <b>plus petite période = plus prioritaire</b>. Préemptif. Condition suffisante : Σ C/P ≤ n(2<sup>1/n</sup> − 1).'},
+  {k:'10', q:'Deadline Monotonic ?', a:'Priorité statique : <b>plus petit délai critique D = plus prioritaire</b>. Préemptif. Test suffisant : Σ C/D ≤ n(2<sup>1/n</sup> − 1).'},
+  {k:'11', q:'EDF ?', a:'Priorité dynamique : <b>l\'échéance absolue la plus proche</b> passe d\'abord. Préemptif. Ordonnançable si et seulement si U ≤ 1.'}
+]);
+
+/* ---------- quiz ---------- */
+Quiz('quizbox', [
+  {q:"Sur un cœur de processeur, combien de threads s'exécutent à un instant donné ?", o:["Tous les threads prêts","Un seul","Deux au maximum"], a:1, e:"C'est pour cela qu'il faut un ordonnanceur pour choisir parmi les threads prêts."},
+  {q:"Parmi quels threads l'ordonnanceur choisit-il ?", o:["Les threads Blocked","Les threads Ready","Les threads Terminated"], a:1, e:"Un thread Blocked attend une ressource ; il doit d'abord être réveillé et revenir en Ready."},
+  {q:"Un thread en Blocked reçoit la ressource qu'il attendait. Il passe à l'état…", o:["Running","Ready","Created"], a:1, e:"Réveil → Ready. Il devra ensuite être choisi par l'ordonnanceur pour passer en Running."},
+  {q:"Dans un ordonnancement <b>non préemptif</b>, un thread plus prioritaire devient prêt. Que se passe-t-il ?", o:["Il interrompt immédiatement le thread en cours","Il attend que le thread en cours libère le processeur","Il est détruit"], a:1, e:"Le thread en cours garde le CPU jusqu'à sa fin, un blocage ou une cession volontaire."},
+  {q:"Quel est l'inconvénient de l'ordonnancement préemptif cité par le cours ?", o:["Il nécessite des mécanismes de synchronisation entre les tâches","Il est toujours plus lent","Il interdit les priorités"], a:0, e:"Un thread peut être coupé n'importe quand : les données partagées doivent être protégées."},
+  {q:"FIFO : T0 (C = 8, A = 1), T1 (C = 2, A = 2), T2 (C = 4, A = 4). Quelle est la date de fin de T1 ?", o:["4","11","3"], a:1, e:"T0 s'exécute de 1 à 9 sans interruption, puis T1 de 9 à 11."},
+  {q:"Quelle politique minimise le temps d'attente moyen, avec un risque de famine pour les tâches longues ?", o:["FIFO","SJF","Tourniquet"], a:1, e:"Shortest Job First : la plus courte d'abord."},
+  {q:"Tourniquet : une tâche a fini son quantum mais pas son travail. Où va-t-elle ?", o:["En tête de file","En fin de file","Elle est bloquée"], a:1, e:"Rotation circulaire : ordre FIFO avec retour en fin de file."},
+  {q:"Une tâche arrive à A = 3, a un coût C = 4 et finit à F = 12. Son temps d'attente W vaut…", o:["9","5","8"], a:1, e:"W = F − A − C = 12 − 3 − 4 = 5 (et T = F − A = 9)."},
+  {q:"Tâche périodique : r = 8 et D = 6. Son échéance d vaut…", o:["6","14","48"], a:1, e:"d = r + D = 8 + 6 = 14."},
+  {q:"Trois tâches synchrones de périodes 4, 6 et 8. Quelle est la période d'étude ?", o:["18","24","192"], a:1, e:"L = PPCM(4, 6, 8) = 24 (et non la somme ni le produit)."},
+  {q:"RM : quelle tâche est la plus prioritaire ?", o:["Celle qui a la plus petite période","Celle qui a la plus petite échéance","Celle qui a le plus petit coût C"], a:0, e:"Rate Monotonic : rate = fréquence. Petite période = tâche fréquente = priorité haute."},
+  {q:"RM avec 3 tâches : U = 0,875 &gt; 0,780. Que peut-on conclure ?", o:["Le système n'est pas ordonnançable","Rien : la condition est seulement suffisante, il faut tracer le diagramme","Il est ordonnançable"], a:1, e:"Dans l'exemple 2 du cours, le diagramme montre que tout passe malgré U &gt; U<sub>LUB</sub>."},
+  {q:"DM : quel est le critère de priorité ?", o:["La plus petite période P","Le plus petit délai critique D","Le plus petit coût C"], a:1, e:"Deadline Monotonic : plus l'échéance est courte, plus la priorité est élevée."},
+  {q:"EDF : avec U = 0,958, l'ensemble de tâches est…", o:["Ordonnançable","Non ordonnançable","On ne peut pas savoir"], a:0, e:"EDF : ordonnançable si et seulement si U ≤ 1."},
+  {q:"Quelle est la différence essentielle entre EDF et RM / DM ?", o:["EDF n'est pas préemptif","EDF a des priorités dynamiques, qui changent au cours du temps","EDF ignore les échéances"], a:1, e:"RM et DM fixent les priorités avant le lancement ; EDF les recalcule selon l'échéance absolue la plus proche."}
+], 'ch5');
+})();
+</script>
+</body>
+</html>

@@ -482,52 +482,66 @@ function DLGraph(svg, o) {
   svg.innerHTML = h;
 }
 
-/* ---------------- Quiz ---------------- */
+/* ---------------- Quiz ----------------
+   « Recommencer » : toutes les questions (meilleur score enregistré).
+   « Refaire mes erreurs » : seulement les questions ratées (score non enregistré). */
 function Quiz(boxId, Q, key) {
   const box = document.getElementById(boxId); if (!box) return;
   const C = 2 * Math.PI * 30;
   box.innerHTML =
     '<div class="quiz-head"><div class="ring"><svg viewBox="0 0 78 78"><circle class="bg" cx="39" cy="39" r="30"/><circle class="fg" cx="39" cy="39" r="30" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '"/></svg><b class="qs">0</b></div>' +
     '<div class="qh-t"><b class="qmsg"></b><span class="qbest"></span></div>' +
+    '<button class="btn sm" type="button" data-qwrong hidden>' + ICON.reset + '<span>Refaire mes erreurs</span></button>' +
     '<button class="btn sm" type="button" data-qreset>' + ICON.reset + 'Recommencer</button></div><div class="qlist"></div>';
-  const list = $('.qlist', box), fg = $('.fg', box), qs = $('.qs', box), msg = $('.qmsg', box), bestEl = $('.qbest', box);
-  let score = 0, answered = 0;
-  const showBest = () => { const b = store.get('quiz:' + key, null); bestEl.textContent = b == null ? 'Ton meilleur score sera enregistré sur cet appareil.' : 'Meilleur score : ' + b + ' / ' + Q.length; };
+  const list = $('.qlist', box), fg = $('.fg', box), qs = $('.qs', box), msg = $('.qmsg', box), bestEl = $('.qbest', box), wrongBtn = $('[data-qwrong]', box);
+  let score = 0, answered = 0, cur = [], wrong = [], full = true;
+  const showBest = () => {
+    const b = store.get('quiz:' + key, null);
+    bestEl.textContent = (full ? '' : 'Révision de tes erreurs : ce score n\'est pas enregistré. ') +
+      (b == null ? 'Ton meilleur score sera enregistré sur cet appareil.' : 'Meilleur score : ' + b + ' / ' + Q.length);
+  };
   function upd() {
+    const n = cur.length;
     qs.textContent = score;
-    fg.style.strokeDashoffset = C * (1 - score / Q.length);
-    if (answered === Q.length) {
-      const r = score / Q.length;
-      msg.textContent = r === 1 ? 'Parfait : ' + score + ' / ' + Q.length + ' !' : r >= .7 ? 'Très bien : ' + score + ' / ' + Q.length : score + ' / ' + Q.length + ' — relis les schémas et réessaie';
-      const b = store.get('quiz:' + key, null);
-      if (b == null || score > b) store.set('quiz:' + key, score);
+    fg.style.strokeDashoffset = C * (1 - score / n);
+    if (answered === n) {
+      const r = score / n;
+      msg.textContent = r === 1 ? 'Parfait : ' + score + ' / ' + n + ' !' : r >= .7 ? 'Très bien : ' + score + ' / ' + n : score + ' / ' + n + ' — relis les schémas et réessaie';
+      if (full) { const b = store.get('quiz:' + key, null); if (b == null || score > b) store.set('quiz:' + key, score); }
+      wrongBtn.hidden = wrong.length === 0;
+      $('span', wrongBtn).textContent = 'Refaire mes ' + wrong.length + ' erreur' + (wrong.length > 1 ? 's' : '');
       showBest(); initScores();
-    } else msg.textContent = answered + ' / ' + Q.length + ' réponses · ' + score + ' correctes';
+    } else msg.textContent = answered + ' / ' + n + ' réponses · ' + score + ' correctes';
   }
-  function build() {
-    score = 0; answered = 0; list.innerHTML = '';
-    Q.forEach((it, qi) => {
-      const d = document.createElement('div');
+  function build(only) {
+    full = !only; cur = only || Q.map((_, i) => i);
+    score = 0; answered = 0; wrong = []; list.innerHTML = ''; wrongBtn.hidden = true;
+    cur.forEach((qi, n) => {
+      const it = Q[qi], d = document.createElement('div');
+      // Les réponses sont mélangées à chaque tentative : on ne mémorise pas une position (A, B, C).
+      const order = it.o.map((_, k) => k);
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
       d.className = 'card q';
-      d.innerHTML = '<p class="qq"><span class="qn">' + String(qi + 1).padStart(2, '0') + '</span><span>' + it.q + '</span></p><div class="opts">' +
-        it.o.map((o, k) => '<button type="button" class="opt" data-k="' + k + '"><span class="ol">' + 'ABCD'[k] + '</span><span>' + o + '</span></button>').join('') +
+      d.innerHTML = '<p class="qq"><span class="qn">' + String(n + 1).padStart(2, '0') + '</span><span>' + it.q + '</span></p><div class="opts">' +
+        order.map((k, pos) => '<button type="button" class="opt" data-k="' + k + '"><span class="ol">' + 'ABCD'[pos] + '</span><span>' + it.o[k] + '</span></button>').join('') +
         '</div><div class="expl"></div>';
       $('.opts', d).addEventListener('click', e => {
         const b = e.target.closest('.opt'); if (!b) return;
         const k = +b.dataset.k, btns = $$('.opt', d);
         btns.forEach(x => { x.disabled = true; });
-        btns[it.a].classList.add('good');
+        btns.find(x => +x.dataset.k === it.a).classList.add('good');
         const ex = $('.expl', d);
         if (k === it.a) { score++; ex.innerHTML = '<b>Exact.</b> ' + it.e; }
-        else { b.classList.add('wrong'); ex.innerHTML = '<b>Non.</b> ' + it.e; }
+        else { wrong.push(qi); b.classList.add('wrong'); ex.innerHTML = '<b>Non.</b> ' + it.e; }
         ex.classList.add('show'); answered++; upd();
       });
       list.appendChild(d);
     });
     showBest(); upd();
   }
-  $('[data-qreset]', box).addEventListener('click', build);
-  build();
+  $('[data-qreset]', box).addEventListener('click', () => build(null));
+  wrongBtn.addEventListener('click', () => { build(wrong.slice()); box.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  build(null);
 }
 
 /* ---------------- Cartes de révision ---------------- */

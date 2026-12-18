@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapitre 1 · Systèmes temps réel</title>
+<meta name="description" content="Systèmes temps réel : contraintes temporelles, tâches, échéances, classification et systèmes embarqués — le chapitre 1 en schémas animés.">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('jr-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else{var p=JSON.parse(localStorage.getItem('ptr:theme'));if(p)document.documentElement.dataset.theme=p}}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='1.5'%20y='1.5'%20width='29'%20height='29'%20rx='7'%20fill='%236E9DFF'%20stroke='%23121212'%20stroke-width='3'/%3E%3Cg%20transform='translate%284%204%29'%20fill='none'%20stroke='%23121212'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='13.5'%20r='7.5'/%3E%3Cpath%20d='M10%202.5h4M12%202.5V6M18.2%207.3l1.6-1.6'/%3E%3Cpath%20d='M12%2013.5V9.5M12%2013.5l2.8%201.8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch1">
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" type="button" data-drawer aria-label="Ouvrir le sommaire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="icon-btn home-btn" href="../index.html" aria-label="Retour aux modules" title="Retour aux modules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
+  <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.2 7.3l1.6-1.6"/><path d="M12 13.5V9.5M12 13.5l2.8 1.8"/></svg></span><span><b>Temps réel</b><small>schémas animés</small></span></a>
+  <nav class="toptabs" aria-label="Chapitres"><a href="index.html">Accueil</a><a class="on" href="chapitre1.html" aria-current="page"><span>01</span>Temps réel</a><a href="chapitre2.html"><span>02</span>Threads</a><a href="chapitre3.html"><span>03</span>Synchronisation</a><a href="chapitre4.html"><span>04</span>Interblocage</a><a href="chapitre5.html"><span>05</span>Ordonnancement</a></nav>
+  <div class="top-actions">
+    <a class="btn sm pink" href="#quiz">Quiz</a>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Basculer clair / sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="readbar"><i></i></div>
+</header>
+<div class="overlay"></div>
+
+<div class="layout">
+<nav class="nav" aria-label="Sommaire du cours">
+  <div class="nav-group">
+    <div class="nav-label">Cours</div>
+    <a class="nav-chap" href="index.html"><span class="nc">⌂</span>Accueil</a>
+    <a class="nav-chap on" href="chapitre1.html" aria-current="page"><span class="nc">01</span>Temps réel</a>
+    <div class="nav-prog" title="Sections vues"><i></i></div>
+    <ol class="toc">
+      <li><a href="#workflow"><span class="tn">00</span>Le workflow du chapitre</a></li>
+      <li><a href="#s1"><span class="tn">01</span>Pourquoi un système temps réel ?</a></li>
+      <li><a href="#s2"><span class="tn">02</span>Temps réel ≠ rapidité</a></li>
+      <li><a href="#s3"><span class="tn">03</span>Tâche et contraintes temporelles</a></li>
+      <li><a href="#s4"><span class="tn">04</span>Temps de réponse et latence</a></li>
+      <li><a href="#s5"><span class="tn">05</span>Dur, ferme, souple</a></li>
+      <li><a href="#s6"><span class="tn">06</span>Systèmes embarqués</a></li>
+      <li><a href="#s7"><span class="tn">07</span>Exemples réels et vision globale</a></li>
+      <li><a href="#s8"><span class="tn">08</span>Les 8 caractéristiques</a></li>
+      <li><a href="#s9"><span class="tn">09</span>Étude de cas : contrôle moteur</a></li>
+      <li><a href="#s10"><span class="tn">10</span>Synthèse et erreurs fréquentes</a></li>
+      <li><a href="#revision"><span class="tn">11</span>Cartes de révision</a></li>
+      <li><a href="#quiz"><span class="tn">12</span>Quiz</a></li>
+    </ol>
+    <a class="nav-chap" href="chapitre2.html" style="margin-top:10px"><span class="nc">02</span>Processus &amp; threads</a>
+    <a class="nav-chap" href="chapitre3.html"><span class="nc">03</span>Synchronisation</a>
+    <a class="nav-chap" href="chapitre4.html"><span class="nc">04</span>Interblocage</a>
+    <a class="nav-chap" href="chapitre5.html"><span class="nc">05</span>Ordonnancement</a>
+  </div>
+  <div class="nav-foot">Survole un schéma puis <kbd>←</kbd> <kbd>→</kbd> pour avancer, <kbd>Espace</kbd> pour lancer la lecture.</div>
+</nav>
+
+<main class="content"><div class="inner">
+
+<header class="page-head">
+  <div>
+    <div class="crumbs"><a href="index.html">Cours</a><span>/</span><span>Chapitre 1</span></div>
+    <h1>Le temps réel, c'est <mark>arriver à temps</mark></h1>
+    <p class="lead">Un résultat juste mais produit trop tard peut être aussi inutile qu'un mauvais résultat. Ce chapitre construit la notion de contrainte temporelle, des tâches aux systèmes embarqués.</p>
+    <div class="meta">
+      <span class="pill"><b>9</b> schémas animés</span>
+      <span class="pill"><b>1</b> labo</span>
+      <span class="pill"><b>12</b> questions</span>
+      <span class="pill">~<b>25</b> min</span>
+    </div>
+    <div class="btns">
+      <a class="btn primary" href="#workflow">Commencer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn" href="#s5">Dur, ferme, souple</a>
+    </div>
+  </div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 400 300">
+      <text x="28" y="42" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="700" font-size="11">ÉVÉNEMENT</text>
+      <text x="298" y="42" style="fill:var(--muted)" font-family="JetBrains Mono,monospace" font-weight="700" font-size="11">ÉCHÉANCE</text>
+      <line x1="34" y1="170" x2="366" y2="170" style="stroke:var(--line)" stroke-width="3"/>
+      <line x1="320" y1="70" x2="320" y2="232" style="stroke:var(--red)" stroke-width="3" stroke-dasharray="8 7"/>
+      <rect x="64" y="146" width="168" height="48" rx="10" style="fill:var(--green);stroke:var(--line)" stroke-width="2.5"/>
+      <text x="148" y="176" text-anchor="middle" fill="#121212" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="16">Traitement</text>
+      <circle cx="40" cy="170" r="12" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2.5"/>
+      <path d="M66 214h160" style="stroke:var(--line)" stroke-width="2.5" marker-end="url(#a1)"/>
+      <defs><marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--line)"/></marker></defs>
+      <text x="146" y="236" text-anchor="middle" style="fill:var(--ink)" font-family="JetBrains Mono,monospace" font-weight="700" font-size="11"> temps de réponse</text>
+      <text x="334" y="98" style="fill:var(--bad)" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12">deadline</text>
+      <g class="art-pulse">
+        <rect x="270" y="112" width="100" height="34" rx="8" style="fill:var(--yellow);stroke:var(--line)" stroke-width="2.5"/>
+        <text x="320" y="134" text-anchor="middle" fill="#121212" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12">R ≤ D ?</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<!-- ============================ WORKFLOW ============================ -->
+<section class="sec" id="workflow">
+  <div class="sec-head">
+    <span class="sec-num">Vue d'ensemble</span>
+    <h2>Le workflow du chapitre</h2>
+    <p class="lead">Tout le chapitre suit ce raisonnement en six étapes.</p>
+  </div>
+  <div class="flow">
+    <div class="fnode reveal" style="--i:0"><span class="fn">1</span><div><h4>Le système agit sur son environnement</h4><p>Il reçoit des informations, les traite et produit une action.</p></div></div>
+    <div class="fnode reveal" style="--i:1"><span class="fn">2</span><div><h4>La correction dépend du moment</h4><p>Une réponse tardive peut être fausse ou inutile.</p><div class="chips"><a class="chip bad" href="#s1">Contrainte temporelle</a></div></div></div>
+    <div class="fnode reveal" style="--i:2"><span class="fn">3</span><div><h4>Prévoir plutôt que sprinter</h4><p>Le temps réel cherche un comportement <b>prévisible</b>, pas seulement rapide.</p><div class="chips"><a class="chip" href="#s2">Prévisibilité</a><a class="chip" href="#s3">Tâche · C · D · P</a></div></div></div>
+    <div class="fnode reveal" style="--i:3"><span class="fn">4</span><div><h4>Mesurer le retard</h4><p>On distingue temps d'exécution, temps d'attente, temps de réponse et latence.</p><div class="chips"><a class="chip y" href="#s4">R = W + C</a></div></div></div>
+    <div class="fnode reveal" style="--i:4"><span class="fn">5</span><div><h4>Classer les exigences</h4><p>Dur, ferme ou souple : que se passe-t-il si l'échéance est ratée ?</p><div class="chips"><a class="chip bad" href="#s5">Dur</a><a class="chip" href="#s5">Ferme</a><a class="chip ok" href="#s5">Souple</a></div></div></div>
+    <div class="fnode reveal" style="--i:5"><span class="fn">6</span><div><h4>Relier au matériel et aux applications</h4><p>Embarqué n'est pas synonyme de temps réel. Voiture, robot, panneau solaire et drone combinent les deux.</p><div class="chips"><a class="chip" href="#s6">Embarqué</a><a class="chip" href="#s9">Contrôle moteur</a><a class="chip ok" href="#s8">8 caractéristiques</a></div></div></div>
+  </div>
+  <div class="card reveal" style="margin-top:22px">
+    <span class="kicker">Lire les chronogrammes</span>
+    <div class="chips" style="margin-top:0">
+      <span class="chip ok">case pleine = la tâche s'exécute</span><span class="chip">case pointillée = prête, elle attend</span><span class="chip">↑ = activation</span><span class="chip bad">↓ = échéance</span><span class="chip">une colonne = une unité de temps</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 1. POURQUOI ============================ -->
+<section class="sec" id="s1">
+  <div class="sec-head">
+    <span class="sec-num">Section 01</span>
+    <h2>Pourquoi les systèmes temps réel ?</h2>
+    <p class="lead">De nombreux programmes doivent produire une réponse dont la <b>valeur dépend du moment</b> où elle arrive. Le temps fait alors partie des exigences du système.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">Système temps réel</span><p>Système informatique dont le fonctionnement doit respecter des <b>contraintes temporelles</b> : recevoir, traiter, puis produire une réponse <b>avant une échéance déterminée</b>.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Idée fondamentale</span><p>On ne demande pas seulement : « le programme donne-t-il le bon résultat ? », mais aussi : « le donne-t-il <b>dans le délai requis</b> ? »</p></div>
+  </div>
+
+  <h3 class="h3"><span class="sn">1.1</span>Quelques situations concrètes</h3>
+  <div class="grid g3">
+    <div class="card reveal"><span class="idx">1</span><h4>Freinage ABS</h4><p>Traiter très vite les capteurs de vitesse des roues pour éviter le blocage.</p></div>
+    <div class="card reveal"><span class="idx">2</span><h4>Contrôle de vol</h4><p>Lire les capteurs et commander les gouvernes dans des délais compatibles avec la dynamique de l'avion.</p></div>
+    <div class="card reveal"><span class="idx">3</span><h4>Robot industriel</h4><p>Commander les moteurs à partir des positions mesurées par les capteurs.</p></div>
+    <div class="card reveal"><span class="idx">4</span><h4>Appareil médical</h4><p>Surveiller des paramètres et réagir dans un délai approprié.</p></div>
+    <div class="card reveal"><span class="idx">5</span><h4>Panneau photovoltaïque</h4><p>Exécuter des commandes à des instants déterminés pour réguler le convertisseur.</p></div>
+    <div class="card reveal"><span class="idx">6</span><h4>Drone</h4><p>Estimer l'attitude et stabiliser les moteurs malgré les perturbations.</p></div>
+  </div>
+  <div class="callout danger reveal"><span class="ct">À retenir</span><p>Obtenir la <b>bonne réponse trop tard</b> peut être aussi problématique qu'obtenir une mauvaise réponse. Le temps n'est pas un détail de performance : c'est une <b>contrainte fonctionnelle</b>.</p></div>
+
+  <figure class="demo" id="d-boucle">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>La boucle d'un système temps réel</b><small>Environnement → capteurs → traitement → actionneurs → environnement.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:360px">
+        <div class="box" data-c="env" style="left:34%;top:5%;width:32%;height:18%"><small>Environnement</small><b>monde physique</b></div>
+        <div class="box" data-c="cap" style="left:70%;top:38%;width:26%;height:18%"><small>Capteurs</small><b>mesures</b></div>
+        <div class="box" data-c="trt" style="left:34%;top:72%;width:32%;height:18%"><small>Traitement</small><b>calcul / décision</b></div>
+        <div class="box" data-c="act" style="left:4%;top:38%;width:26%;height:18%"><small>Actionneurs</small><b>commande</b></div>
+        <div class="tok" data-tok="S" style="--c:var(--yellow)">S</div>
+      </div>
+    </div>
+  </figure>
+  <pre class="code reveal" data-title="Boucle de contrôle (pseudo-code)">
+while (1) {
+  mesure   = lire_capteur();       // 1. acquérir l'information
+  commande = calculer(mesure);     // 2. traiter
+  appliquer(commande);             // 3. agir sur l'environnement
+  attendre_prochaine_periode();    // 4. respecter le rythme
+}
+</pre>
+  <div class="callout info reveal"><span class="ct">Le problème concret</span><p>Si cette boucle tourne toutes les 100 ms, le calcul doit être terminé avant la mesure suivante. Sinon, le système prend du retard et la commande appliquée ne correspond plus à l'état réel du monde.</p></div>
+
+  <figure class="demo" id="d-four">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Un four programmable : une tâche toutes les 100 ms</b><small>C = 20 ms, P = 100 ms. Une colonne vaut 10 ms.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+</section>
+
+<!-- ============================ 2. PRÉVISIBILITÉ ============================ -->
+<section class="sec" id="s2">
+  <div class="sec-head">
+    <span class="sec-num">Section 02</span>
+    <h2>Temps réel n'est pas synonyme de rapidité</h2>
+    <p class="lead">Un système temps réel doit surtout être <b>prévisible</b> vis-à-vis de ses contraintes temporelles. Un système très rapide en moyenne peut rater une échéance au pire moment.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-pink reveal"><span class="kicker">Système A · irrégulier</span><p>Temps de réponse parfois excellents : <b>2 ms, 5 ms, 20 ms</b>… mais parfois <b>80 ms</b>.</p></div>
+    <div class="card c-green reveal"><span class="kicker">Système B · régulier</span><p>Temps de réponse toujours autour de <b>30 ms ± 1 ms</b>, soit entre 29 et 31 ms.</p></div>
+  </div>
+  <p>Supposons une échéance de <b>50 ms</b>. La moyenne du système A vaut 26,75 ms : elle paraît confortable. Pourtant son pire cas à 80 ms <b>dépasse l'échéance</b>. Le système B est plus lent en moyenne, mais il reste toujours sous 50 ms.</p>
+
+  <figure class="demo" id="d-previsibilite">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Même échéance, deux comportements</b><small>Chaque point représente un temps de réponse mesuré sur une échelle de 0 à 100 ms.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:300px;display:flex;flex-direction:column;justify-content:center;padding:16px 10px">
+        <div class="tl">
+          <div class="tl-row" data-s="a">
+            <div class="tl-lab">Système A<small>irrégulier</small></div>
+            <div class="tl-track"><div class="tl-grid"></div><div class="tl-dead"><span>échéance 50 ms</span></div>
+              <div class="tl-dot" style="left:2%"><span>2</span></div>
+              <div class="tl-dot" style="left:5%"><span>5</span></div>
+              <div class="tl-dot" style="left:20%"><span>20</span></div>
+              <div class="tl-dot bad" style="left:80%"><span>80 ✗</span></div>
+            </div>
+          </div>
+          <div class="tl-row" data-s="b">
+            <div class="tl-lab">Système B<small>régulier</small></div>
+            <div class="tl-track"><div class="tl-grid"></div><div class="tl-dead"><span></span></div>
+              <div class="tl-dot ok" style="left:30%"><span>29–31 ms ✓</span></div>
+            </div>
+          </div>
+          <div class="tl-scale"><div class="nums"><span>0 ms</span><span>50 ms</span><span>100 ms</span></div></div>
+        </div>
+      </div>
+    </div>
+  </figure>
+  <div class="key reveal"><span class="kt">À retenir</span><p>La <b>moyenne</b> du temps de réponse ne suffit pas à caractériser un système temps réel. Il faut étudier le comportement dans les <b>situations défavorables</b> : le pire cas.</p></div>
+
+  <h3 class="h3"><span class="sn">2.1</span>Deux autres exemples du cours</h3>
+  <div class="grid g2">
+    <div class="card c-blue reveal"><span class="kicker">Échéance 20 ms</span><p><b>Système A</b> : 5, 7, 8, puis <b>30 ms</b>. <b>Système B</b> : 12, 13, 12, 14 ms.</p><p>A est souvent plus rapide, mais 30 ms &gt; 20 ms : il <b>peut rater l'échéance</b>. B reste toujours sous 20 ms : il est <b>plus prévisible</b>, donc meilleur ici.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Contrainte R &lt; 10 ms</span><p>Un système de commande répond <b>en général en 2 ms</b>, mais <b>parfois en 50 ms</b>.</p><p>En moyenne il paraît excellent. Mais si ces 50 ms arrivent dans une <b>situation critique</b>, le système devient inutilisable.</p></div>
+  </div>
+  <div class="callout info reveal"><span class="ct">Le bon réflexe</span><p>Devant une liste de temps de réponse, ne calcule pas d'abord la moyenne : cherche la <b>plus grande valeur</b> (le pire cas) et compare-la à l'échéance.</p></div>
+</section>
+
+<!-- ============================ 3. TÂCHE ============================ -->
+<section class="sec" id="s3">
+  <div class="sec-head">
+    <span class="sec-num">Section 03</span>
+    <h2>Tâche et contraintes temporelles</h2>
+    <p class="lead">Dans un système temps réel, le traitement est découpé en <b>tâches</b>. Chaque tâche possède ses propres contraintes de temps.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card reveal"><span class="kicker">Tâche (task)</span><p>Unité d'exécution qui doit réaliser une fonction donnée : acquisition des capteurs, contrôle moteur, surveillance, communication, diagnostic…</p></div>
+    <div class="card reveal"><span class="kicker">Tâche périodique · T(C, D, P)</span><p>Se réveille régulièrement et doit finir avant une échéance. On la caractérise par <b>C</b> (temps d'exécution), <b>D</b> (échéance) et <b>P</b> (période).</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="card c-yellow reveal"><span class="kicker">C · temps d'exécution</span><p>Temps processeur nécessaire pour effectuer le traitement. Exemple : lire un capteur, calculer, mettre à jour une sortie → <b>C = 4 ms</b>.</p></div>
+    <div class="card c-red reveal"><span class="kicker">D · échéance (deadline)</span><p>Limite temporelle avant laquelle la tâche doit avoir terminé. Si elle est activée à t = 0 et D = 20 ms, elle doit finir avant t = 20 ms.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">P · période</span><p>Intervalle entre deux activations. P = 10 ms signifie : activée à 0, 10, 20, 30 ms…</p></div>
+  </div>
+  <p>Une tâche peut demander seulement <b>4 ms de calcul</b> et pourtant attendre <b>6 ms</b> avant d'obtenir le processeur : son temps d'exécution n'est donc pas son temps de réponse. C'est précisément la différence que la section suivante clarifie.</p>
+
+  <figure class="demo" id="d-tache">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Tâche périodique : C = 3, D = 10, P = 10</b><small>Une colonne = 1 ms. La tâche est activée toutes les 10 ms et doit finir avant son échéance.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+  <div class="grid g3">
+    <div class="card reveal"><span class="idx">i</span><h4>Activation</h4><p>À t = 0, la tâche devient <b>prête</b> (↑).</p></div>
+    <div class="card reveal"><span class="idx">ii</span><h4>Attente W = 1 ms</h4><p>Elle n'obtient pas le processeur tout de suite : elle attend de t = 0 à t = 1.</p></div>
+    <div class="card reveal"><span class="idx">iii</span><h4>Exécution C = 3 ms</h4><p>Elle s'exécute de t = 1 à t = 4, puis termine à <b>f = 4</b>.</p></div>
+  </div>
+  <div class="formula reveal">R = W + C = 1 + 3 = 4 ms ≤ D = 10 ms <small>Le temps de réponse (4 ms) respecte l'échéance ; la tâche se réactive à t = 10 ms.</small></div>
+  <div class="callout info reveal"><span class="ct">Période d'une boucle réelle</span><p>Une boucle de contrôle peut s'exécuter toutes les 10 ms pour mesurer un système et actualiser sa commande. Les tâches périodiques sont très fréquentes dans le contrôle : moteur, robot, régulation thermique, photovoltaïque.</p></div>
+</section>
+
+<!-- ============================ 4. RÉPONSE ET LATENCE ============================ -->
+<section class="sec" id="s4">
+  <div class="sec-head">
+    <span class="sec-num">Section 04</span>
+    <h2>Temps de réponse et latence</h2>
+    <p class="lead">Deux durées proches, mais pas identiques : le <b>temps de réponse</b> mesure le délai entre le moment où une tâche est prête et sa fin ; la <b>latence</b> mesure le délai entre un événement et le début ou la réalisation de l'action correspondante.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-blue reveal"><span class="kicker">Temps de réponse R</span><p>Temps écoulé entre le moment où la tâche devient <b>prête</b> et le moment où son exécution est <b>terminée</b>. Il comprend l'attente, l'exécution et éventuellement des préemptions.</p></div>
+    <div class="card c-purple reveal"><span class="kicker">Latence</span><p>Délai entre un <b>événement</b> et le début ou la réalisation de l'<b>action</b> correspondante. On cherche souvent à la limiter et surtout à la <b>borner</b>.</p></div>
+  </div>
+
+  <figure class="demo" id="d-reponse">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Attente puis exécution : R = W + C</b><small>Activation à t = 2, attente de 2 ms, exécution de 3 ms, fin à t = 7.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+  <div class="grid g3">
+    <div class="card reveal"><span class="idx">1</span><h4>Attente W = 2 ms</h4><p>La tâche est prête de t = 2 à t = 4 : le processeur est occupé par autre chose.</p></div>
+    <div class="card reveal"><span class="idx">2</span><h4>Exécution C = 3 ms</h4><p>Elle travaille de t = 4 à t = 7.</p></div>
+    <div class="card reveal"><span class="idx">3</span><h4>Réponse R = 5 ms</h4><p>R = W + C = 2 + 3 = 5 ms. L'échéance à 10 ms est respectée.</p></div>
+  </div>
+  <div class="formula reveal">R = W + C <small>Formule simplifiée du cours. Avec préemption, R peut aussi inclure les périodes pendant lesquelles la tâche a été interrompue.</small></div>
+  <div class="callout retenir reveal"><span class="ct">À retenir</span><p>Une latence faible est utile, mais une latence <b>prévisible</b> est souvent encore plus importante : on veut pouvoir garantir qu'elle ne dépassera pas une borne connue.</p></div>
+
+  <h3 class="h3"><span class="sn">4.1</span>Méthode : vérifier une échéance en 4 étapes</h3>
+  <p>C'est le calcul qu'on te demandera le plus souvent. Fais-le toujours dans cet ordre.</p>
+  <div class="grid g2">
+    <div class="card reveal"><span class="idx">1</span><h4>Relever C, D, P</h4><p>Lis les paramètres de la tâche. Repère l'instant d'<b>activation</b> (le moment où elle devient prête).</p></div>
+    <div class="card reveal"><span class="idx">2</span><h4>Trouver l'attente W</h4><p>Pendant combien de temps le processeur est-il pris par autre chose avant qu'elle démarre ?</p></div>
+    <div class="card reveal"><span class="idx">3</span><h4>Calculer R</h4><p><b>R = W + C</b>. Ou, si tu as un chronogramme : <b>R = instant de fin − instant d'activation</b>.</p></div>
+    <div class="card reveal"><span class="idx">4</span><h4>Comparer à D</h4><p>Si <b>R ≤ D</b>, l'échéance est respectée. Sinon, elle est dépassée.</p></div>
+  </div>
+  <div class="formula reveal">Exemple : activation à t = 30 ms, W = 4 ms, C = 5 ms, D = 8 ms → R = 4 + 5 = 9 ms &gt; 8 ms <small>Fin à t = 39 ms, alors qu'il fallait finir avant t = 38 ms : l'échéance est dépassée, à cause de l'attente.</small></div>
+  <details class="reveal"><summary>Vérifie ta compréhension</summary><p>Une tâche a C = 2 ms et D = 6 ms. Elle est activée à t = 10 ms et ne démarre qu'à t = 13 ms. Respecte-t-elle son échéance ?</p><p><b>Correction :</b> W = 13 − 10 = 3 ms, donc R = W + C = 3 + 2 = 5 ms. Elle finit à t = 15 ms. Comme R = 5 ≤ D = 6, l'échéance est respectée (de justesse : 1 ms de marge).</p></details>
+</section>
+
+<!-- ============================ 5. CLASSIFICATION ============================ -->
+<section class="sec" id="s5">
+  <div class="sec-head">
+    <span class="sec-num">Section 05</span>
+    <h2>Classer les systèmes : dur, ferme, souple</h2>
+    <p class="lead">On classe un système temps réel selon la <b>conséquence d'une échéance ratée</b>. La différence n'est pas la vitesse, mais la gravité du retard.</p>
+  </div>
+  <div class="grid g3">
+    <div class="card c-red reveal"><span class="kicker">Temps réel dur · Hard</span><p>Le non-respect d'une échéance peut provoquer une <b>défaillance grave</b>. Condition nécessaire : <b>R ≤ D</b>. Un résultat tardif est inacceptable.</p><p class="small">Exemples : certains systèmes aéronautiques, automobiles critiques, médicaux ou industriels de sécurité.</p></div>
+    <div class="card c-orange reveal"><span class="kicker">Temps réel ferme · Firm</span><p>Une réponse tardive perd généralement sa <b>valeur</b> : elle peut être rejetée. Le dépassement occasionnel ne provoque pas forcément de catastrophe.</p></div>
+    <div class="card c-green reveal"><span class="kicker">Temps réel souple · Soft</span><p>Un dépassement occasionnel <b>dégrade la qualité du service</b>, sans rendre le système incorrect. Le service continue.</p></div>
+  </div>
+
+  <figure class="demo" id="d-classes">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Un système, trois niveaux d'exigence</b><small>Déplace le curseur S selon la conséquence d'une réponse tardive.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:340px">
+        <div class="zone" data-c="zd" style="left:2%;top:18%;width:30%;height:72%"><span class="zl">Dur · Hard</span><p style="padding:34px 12px 0;font-size:13px">Échéance critique :<br>une réponse tardive est <b>inacceptable</b>.</p></div>
+        <div class="zone" data-c="zf" style="left:35%;top:18%;width:30%;height:72%"><span class="zl">Ferme · Firm</span><p style="padding:34px 12px 0;font-size:13px">Réponse tardive :<br>généralement <b>inutile</b>, à rejeter.</p></div>
+        <div class="zone" data-c="zs" style="left:68%;top:18%;width:30%;height:72%"><span class="zl">Souple · Soft</span><p style="padding:34px 12px 0;font-size:13px">Retard occasionnel :<br><b>qualité dégradée</b>, service maintenu.</p></div>
+        <div class="tok" data-tok="S" style="--c:var(--yellow)">S</div>
+      </div>
+    </div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">5.1</span>Comparer les trois catégories</h3>
+  <div class="tw wide reveal"><table>
+    <thead><tr><th>Caractéristique</th><th>Hard RT</th><th>Firm RT</th><th>Soft RT</th></tr></thead>
+    <tbody>
+      <tr><th>Respect de l'échéance</th><td>Critique</td><td>Très important</td><td>Souhaitable</td></tr>
+      <tr><th>Résultat tardif</th><td>Peut-être incorrect / inacceptable</td><td>Généralement inutile</td><td>Encore utilisable</td></tr>
+      <tr><th>Dépassement occasionnel</th><td>Inacceptable ou critique</td><td>Tolérable dans certaines situations</td><td>Généralement tolérable</td></tr>
+      <tr><th>Prévisibilité</th><td>Très élevée</td><td>Élevée</td><td>Importante</td></tr>
+      <tr><th>Exemple typique</th><td>Contrôle critique : ABS, moteur</td><td>Traitement soumis à échéance : bulletin, réservation</td><td>Multimédia : flux vidéo, confort</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout danger reveal"><span class="ct">Attention</span><p>La classification dépend du <b>système considéré</b> et de ses exigences. On ne classe pas automatiquement une technologie entière comme « hard » ou « soft ».</p></div>
+
+  <h3 class="h3"><span class="sn">5.2</span>Labo : classe chaque système</h3>
+  <div class="lab-block reveal" id="lab-class">
+    <p style="margin-top:0">Pour chaque situation, choisis <b>Dur</b>, <b>Ferme</b> ou <b>Souple</b> selon la conséquence d'une réponse tardive.</p>
+    <div class="lab-grid"></div>
+    <div class="lab-score"><span>Score : <b data-lab-score>0 / 6</b></span><button class="lab-reset" type="button" data-lab-reset>Recommencer</button></div>
+  </div>
+</section>
+
+<!-- ============================ 6. EMBARQUÉ ============================ -->
+<section class="sec" id="s6">
+  <div class="sec-head">
+    <span class="sec-num">Section 06</span>
+    <h2>Systèmes embarqués</h2>
+    <p class="lead">Un système embarqué est intégré dans un équipement pour assurer une fonction spécifique. Il est souvent temps réel, mais les deux notions <b>ne sont pas synonymes</b>.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card c-yellow reveal"><span class="kicker">Système embarqué</span><p>Système informatique <b>intégré dans un équipement</b> afin d'assurer une ou plusieurs fonctions spécifiques. Contrairement à un ordinateur généraliste, il est conçu autour d'un ensemble limité de fonctions.</p></div>
+    <div class="card c-blue reveal"><span class="kicker">Relation avec le temps réel</span><p>Un système embarqué peut être temps réel ou non. Un système temps réel n'est pas nécessairement embarqué. Il existe une <b>intersection importante</b> entre les deux.</p></div>
+  </div>
+
+  <h3 class="h3"><span class="sn">6.1</span>Caractéristiques d'un système embarqué</h3>
+  <div class="grid g3">
+    <div class="card reveal"><span class="idx">1</span><h4>Fonction dédiée</h4><p>Conçu pour réaliser une fonction particulière.</p></div>
+    <div class="card reveal"><span class="idx">2</span><h4>Ressources limitées</h4><p>Peu de mémoire, puissance de calcul limitée, consommation énergétique réduite.</p></div>
+    <div class="card reveal"><span class="idx">3</span><h4>Contraintes énergétiques</h4><p>Sur batterie, la consommation est une contrainte majeure.</p></div>
+    <div class="card reveal"><span class="idx">4</span><h4>Contraintes physiques</h4><p>Taille, poids, température, coût.</p></div>
+    <div class="card reveal"><span class="idx">5</span><h4>Contraintes temporelles</h4><p>De nombreux systèmes embarqués doivent réagir dans des délais déterminés.</p></div>
+    <div class="card reveal"><span class="idx">6</span><h4>Fiabilité</h4><p>Doit fonctionner longtemps sans intervention humaine.</p></div>
+  </div>
+  <p>Exemples : calculateur automobile, thermostat intelligent, contrôleur industriel, drone, robot, compteur intelligent, appareil médical, contrôleur de moteur.</p>
+
+  <figure class="demo" id="d-embarque">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Embarqué et temps réel se croisent</b><small>Trois zones : embarqué seul, les deux, temps réel seul.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:350px">
+        <div class="zone" data-c="ze" style="left:2%;top:18%;width:30%;height:76%"><span class="zl">Embarqué seul</span>
+          <div class="vlist"><span data-s="th">Thermostat intelligent</span><span data-s="th">Montre connectée</span><span data-s="th">Four programmable</span></div>
+        </div>
+        <div class="zone" data-c="zb" style="left:35%;top:18%;width:30%;height:76%"><span class="zl">Les deux</span>
+          <div class="vlist"><span class="k" data-s="both">ABS</span><span class="k" data-s="both">Contrôle moteur</span><span class="k" data-s="both">Drone</span><span class="k" data-s="both">Robot industriel</span></div>
+        </div>
+        <div class="zone" data-c="zr" style="left:68%;top:18%;width:30%;height:76%"><span class="zl">Temps réel seul</span>
+          <div class="vlist"><span class="b" data-s="rt">Supervision d'un procédé</span><span class="b" data-s="rt">Serveur de contrôle</span></div>
+        </div>
+        <div class="tok" data-tok="S" style="--c:var(--yellow)">S</div>
+      </div>
+    </div>
+  </figure>
+  <div class="key reveal"><span class="kt">Ne pas confondre</span><p>Un thermostat embarqué n'est pas forcément temps réel. Un serveur de supervision temps réel n'est pas forcément embarqué. ABS, drone et robot sont <b>les deux</b>.</p></div>
+</section>
+
+<!-- ============================ 7. EXEMPLES ============================ -->
+<section class="sec" id="s7">
+  <div class="sec-head">
+    <span class="sec-num">Section 07</span>
+    <h2>Exemples réels et vision globale</h2>
+    <p class="lead">Un même schéma revient dans tous les domaines : le système acquiert l'état de l'environnement, calcule une décision, puis commande des actionneurs dans un délai compatible avec l'évolution du monde réel.</p>
+  </div>
+  <figure class="demo" id="d-systemes">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Quatre domaines, une même boucle</b><small>Change de scénario pour voir les tâches et contraintes dominantes.</small></div></figcaption>
+    <div class="demo-body">
+      <div class="stage" style="--h:390px">
+        <div class="box" data-c="env" style="left:35%;top:4%;width:30%;height:16%"><small>Environnement</small><b>monde réel</b></div>
+        <div class="box" data-c="cap" style="left:70%;top:28%;width:26%;height:16%"><small>Capteurs</small><b>mesures</b></div>
+        <div class="box" data-c="trt" style="left:33%;top:50%;width:34%;height:20%"><small>Traitement / décision</small><b>tâches temps réel</b></div>
+        <div class="box" data-c="act" style="left:4%;top:28%;width:26%;height:16%"><small>Actionneurs</small><b>commande</b></div>
+        <div class="box" style="left:8%;top:76%;width:84%;height:19%"><small data-v="dom">Automobile</small><b data-v="tasks" style="font:700 13px var(--display)">contrôle moteur</b></div>
+        <div class="tok" data-tok="S" style="--c:var(--yellow)">S</div>
+      </div>
+    </div>
+  </figure>
+
+  <h3 class="h3"><span class="sn">7.1</span>Les quatre exemples du cours</h3>
+  <div class="grid g2">
+    <div class="card reveal"><span class="kicker">Automobile</span><p>Un calculateur reçoit les données des capteurs. Chaîne : capteurs → acquisition → traitement → décision → commande → actionneurs. Exemple de contrainte : <b>C = 2 ms, P = 10 ms, D = 10 ms</b>. Ajouter le temps d'attente et les autres tâches avant de conclure.</p></div>
+    <div class="card reveal"><span class="kicker">Robot industriel</span><p>Plusieurs fonctions simultanées : acquisition des positions, contrôle des moteurs, surveillance, communication, diagnostic. Exemple : T1 lecture capteurs <b>P = 5 ms</b>, T2 contrôle moteurs <b>P = 5 ms</b>, T3 diagnostic <b>P = 100 ms</b>.</p></div>
+    <div class="card reveal"><span class="kicker">Panneau photovoltaïque</span><p>Acquisition de la tension et du courant, estimation de la puissance, commande du convertisseur, surveillance, communication. Exemple : toutes les <b>1 ms</b>, acquisition → calcul de commande → mise à jour PWM.</p></div>
+    <div class="card reveal"><span class="kicker">Drone</span><p>Acquisition IMU, estimation d'attitude, navigation, contrôle des moteurs, communication, gestion de l'énergie. Les fréquences diffèrent : IMU et moteurs à fréquence élevée, navigation intermédiaire, communication variable, diagnostic faible.</p></div>
+  </div>
+
+  <h3 class="h3"><span class="sn">7.2</span>La vision globale</h3>
+  <div class="flow">
+    <div class="fnode reveal" style="--i:0"><span class="fn">1</span><div><h4>Événements</h4><p>Le monde réel change : vitesse, température, position, tension.</p></div></div>
+    <div class="fnode reveal" style="--i:1"><span class="fn">2</span><div><h4>Acquisition → tâches</h4><p>Les capteurs fournissent des données ; des tâches les traitent.</p></div></div>
+    <div class="fnode reveal" style="--i:2"><span class="fn">3</span><div><h4>Concurrence → synchronisation</h4><p>Plusieurs tâches partagent le processeur et des ressources : il faut organiser leurs accès.</p><div class="chips"><a class="chip" href="chapitre3.html">Chapitre 3</a><a class="chip" href="chapitre4.html">Chapitre 4</a></div></div></div>
+    <div class="fnode reveal" style="--i:3"><span class="fn">4</span><div><h4>Ordonnancement → résultats dans les délais</h4><p>L'ordonnanceur choisit qui s'exécute pour respecter les échéances.</p><div class="chips"><a class="chip ok" href="chapitre5.html">Chapitre 5</a></div></div></div>
+  </div>
+  <div class="callout info reveal"><span class="ct">Le fil rouge</span><p>Le système doit gérer simultanément les <b>données</b>, les <b>tâches</b>, les <b>ressources</b>, le <b>temps</b>, les <b>communications</b> et les <b>contraintes temporelles</b>. Les chapitres suivants outillent chaque maillon.</p></div>
+</section>
+
+<!-- ============================ 8. CARACTÉRISTIQUES ============================ -->
+<section class="sec" id="s8">
+  <div class="sec-head">
+    <span class="sec-num">Section 08</span>
+    <h2>Les 8 caractéristiques fondamentales</h2>
+    <p class="lead">Un système temps réel réunit un ensemble de propriétés qui dépassent la simple vitesse d'exécution.</p>
+  </div>
+  <div class="grid g3">
+    <div class="card c-yellow reveal"><span class="idx">1</span><h4>Réactivité</h4><p>Capacité à répondre rapidement aux événements.</p></div>
+    <div class="card c-blue reveal"><span class="idx">2</span><h4>Prévisibilité</h4><p>Capacité à fournir un comportement temporel maîtrisé.</p></div>
+    <div class="card c-purple reveal"><span class="idx">3</span><h4>Déterminisme</h4><p>Possibilité de prévoir le comportement dans les conditions considérées.</p></div>
+    <div class="card c-red reveal"><span class="idx">4</span><h4>Respect des échéances</h4><p>Les tâches doivent respecter leurs contraintes temporelles.</p></div>
+    <div class="card c-green reveal"><span class="idx">5</span><h4>Fiabilité</h4><p>Fonctionner correctement dans les conditions prévues.</p></div>
+    <div class="card reveal"><span class="idx">6</span><h4>Disponibilité</h4><p>Rester opérationnel pendant la durée requise.</p></div>
+    <div class="card reveal"><span class="idx">7</span><h4>Gestion de la concurrence</h4><p>Plusieurs tâches peuvent devoir s'exécuter concurremment.</p></div>
+    <div class="card reveal"><span class="idx">8</span><h4>Gestion des ressources</h4><p>Les ressources limitées doivent être correctement partagées.</p></div>
+  </div>
+  <div class="callout retenir reveal"><span class="ct">Déterminisme temporel</span><p>On distingue le <b>déterminisme fonctionnel</b> (pour une entrée donnée, le système produit le résultat attendu) et le <b>déterminisme temporel</b> (pour une situation donnée, il respecte des contraintes temporelles prévisibles). En temps réel, le second est particulièrement important.</p></div>
+</section>
+
+<!-- ============================ 9. ÉTUDE DE CAS ============================ -->
+<section class="sec" id="s9">
+  <div class="sec-head">
+    <span class="sec-num">Section 09</span>
+    <h2>Étude de cas : contrôle d'un moteur</h2>
+    <p class="lead">Le contrôleur doit mesurer la vitesse, calculer l'erreur, calculer la commande puis l'envoyer au moteur. Avec <b>P = 10 ms, D = 10 ms et C = 3 ms</b>, le calcul tient largement dans une période… mais cela ne garantit pas le respect de l'échéance.</p>
+  </div>
+  <div class="grid g4">
+    <div class="card reveal"><span class="idx">1</span><h4>Mesurer</h4><p>Lire la vitesse réelle du moteur.</p></div>
+    <div class="card reveal"><span class="idx">2</span><h4>Erreur</h4><p>Comparer vitesse mesurée et consigne.</p></div>
+    <div class="card reveal"><span class="idx">3</span><h4>Commande</h4><p>Calculer la correction à appliquer.</p></div>
+    <div class="card reveal"><span class="idx">4</span><h4>Envoyer</h4><p>Transmettre l'ordre au moteur.</p></div>
+  </div>
+  <p>Pourquoi l'échéance peut-elle être ratée alors que C = 3 ms &lt; D = 10 ms ? Parce que le processeur peut être occupé par :</p>
+  <div class="grid g4">
+    <div class="card c-orange reveal"><span class="kicker">1</span><p>une <b>autre tâche</b> ;</p></div>
+    <div class="card c-orange reveal"><span class="kicker">2</span><p>une <b>interruption</b> ;</p></div>
+    <div class="card c-orange reveal"><span class="kicker">3</span><p>une opération de <b>synchronisation</b> ;</p></div>
+    <div class="card c-orange reveal"><span class="kicker">4</span><p>une tâche de <b>priorité supérieure</b>.</p></div>
+  </div>
+
+  <figure class="demo" id="d-moteur">
+    <figcaption class="demo-h"><span class="demo-ic">▶</span><div class="dt"><b>Le CPU est occupé : la commande moteur arrive après l'échéance</b><small>P = 10 ms, D = 10 ms, C = 3 ms. Une colonne = 1 ms.</small></div></figcaption>
+    <div class="demo-body"><div class="stage auto"><div class="gantt"></div></div></div>
+  </figure>
+  <div class="callout danger reveal"><span class="ct">Conséquence</span><p>La tâche moteur n'a consommé que 3 ms de calcul, mais elle a attendu 8 ms. Elle s'exécute de 8 à 11 ms et finit à <b>t = 11 &gt; 10</b> : l'échéance est dépassée. C'est pour cela que la suite du cours étudie la <b>concurrence</b>, la <b>synchronisation</b>, les <b>ressources</b> et l'<b>ordonnancement</b>.</p></div>
+</section>
+
+<!-- ============================ 10. SYNTHÈSE ============================ -->
+<section class="sec" id="s10">
+  <div class="sec-head">
+    <span class="sec-num">Section 10</span>
+    <h2>Synthèse et erreurs fréquentes</h2>
+    <p class="lead">Le vocabulaire du chapitre tient dans un tableau, et les pièges dans cinq erreurs classiques.</p>
+  </div>
+  <div class="tw wide reveal"><table>
+    <thead><tr><th>Notion</th><th>Signification</th></tr></thead>
+    <tbody>
+      <tr><th>Tâche</th><td>Unité d'exécution</td></tr>
+      <tr><th>Temps d'exécution (C)</th><td>Temps processeur nécessaire</td></tr>
+      <tr><th>Période (P)</th><td>Intervalle entre deux activations</td></tr>
+      <tr><th>Deadline (D)</th><td>Échéance à respecter</td></tr>
+      <tr><th>Temps d'attente (W)</th><td>Temps pendant lequel la tâche attend</td></tr>
+      <tr><th>Temps de réponse (R)</th><td>Temps entre activation et terminaison</td></tr>
+      <tr><th>Latence</th><td>Délai associé à une réaction</td></tr>
+      <tr><th>Déterminisme</th><td>Prévisibilité du comportement</td></tr>
+      <tr><th>Contrainte temporelle</th><td>Exigence portant sur le temps</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="h3"><span class="sn">10.1</span>Les 5 erreurs fréquentes</h3>
+  <div class="grid g2">
+    <div class="card c-red reveal"><span class="kicker">Erreur 1</span><h4>« Temps réel signifie très rapide »</h4><p>Faux. Le temps réel concerne le respect des contraintes temporelles et la prévisibilité.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Erreur 2</span><h4>« Tous les systèmes embarqués sont temps réel »</h4><p>Faux. Un système embarqué peut fonctionner sans contrainte temps réel stricte.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Erreur 3</span><h4>« Une réponse tardive est toujours incorrecte »</h4><p>Faux. Cela dépend de la classification : en soft, elle peut simplement dégrader la qualité du service.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Erreur 4</span><h4>Confondre temps d'exécution et temps de réponse</h4><p>Le temps d'exécution est le calcul ; le temps de réponse inclut l'attente et les préemptions.</p></div>
+    <div class="card c-red reveal"><span class="kicker">Erreur 5</span><h4>« La moyenne suffit »</h4><p>Faux. En temps réel, il faut aussi considérer les situations défavorables et le pire cas.</p></div>
+  </div>
+
+  <div class="key reveal"><span class="kt">La phrase à garder</span><p>Un système temps réel est un système informatique dont le comportement doit respecter des contraintes temporelles. On le classe en <b>hard</b>, <b>firm</b> ou <b>soft</b> selon la conséquence d'un retard. Embarqué et temps réel se recoupent sans se confondre.</p></div>
+</section>
+
+<!-- ============================ RÉVISION ============================ -->
+<section class="sec" id="revision">
+  <div class="sec-head">
+    <span class="sec-num">Révision</span>
+    <h2>Cartes de révision</h2>
+    <p class="lead">Lis la question, réponds dans ta tête, puis retourne la carte.</p>
+  </div>
+  <div id="fc"></div>
+</section>
+
+<!-- ============================ QUIZ ============================ -->
+<section class="sec" id="quiz">
+  <div class="sec-head">
+    <span class="sec-num">Évaluation</span>
+    <h2>Quiz du chapitre 1</h2>
+    <p class="lead">30 questions corrigées et expliquées : définitions, calculs, classes. Après une première passe, clique sur « Refaire mes erreurs » jusqu'à ne plus en avoir. Ton meilleur score est enregistré sur cet appareil.</p>
+  </div>
+  <div id="quizbox"></div>
+
+  <nav class="nextprev">
+    <a class="np" href="index.html"><small>← Accueil du cours</small><b>Sommaire des chapitres</b></a>
+    <a class="np r" href="chapitre2.html"><small>Chapitre suivant →</small><b>02 · Processus et threads</b></a>
+  </nav>
+  <footer class="foot"><span>Chapitre 1 — Systèmes temps réel</span><span>Contenu conforme au support du cours.</span></footer>
+</section>
+
+</div></main>
+
+<aside class="rail" aria-label="Dans cette section">
+  <div class="rail-box"><div class="rail-t">Dans cette section</div><div id="rail-sec" style="font:700 14px var(--display);margin-bottom:10px"></div><ul class="rail-toc" id="rail-toc"></ul></div>
+  <div class="rail-box"><div class="rail-t">Progression</div><div class="rail-card"><div class="big"><span data-seen>0</span><small> / <span data-total>13</span> sections</small></div><div class="bar"><i></i></div><div class="small">Meilleur quiz : <b data-best="ch1" data-of="30">—</b></div></div></div>
+  <div class="rail-box"><div class="rail-links"><a href="#revision">Cartes de révision <span>→</span></a><a href="#quiz">Quiz <span>→</span></a></div></div>
+</aside>
+</div>
+
+<script src="assets/engine.js"></script>
+<script>
+(function(){
+const {Demo, Gantt, Quiz, Flashcards, esc} = PTR;
+
+function G(id, o){
+  const S = o.steps, key = o.key || {}, seq = o.seq || '', cells = [];
+  const stepOf = t => { for (let k = 0; k < S.length; k++) if (t < S[k].to) return k; return S.length - 1; };
+  [...seq].forEach((ch, t) => { if (key[ch]) cells.push([key[ch], t, 'run', stepOf(t), (o.lab && o.lab[t]) || '']); });
+  (o.ready || []).forEach(([r, a, f]) => { for (let t = a; t < f; t++) if (key[seq[t]] !== r) cells.push([r, t, 'ready', stepOf(t)]); });
+  (o.mk || []).forEach(([r, t, txt, cls, st]) => {
+    let c = 'mk ' + (cls || '');
+    if (t >= o.n) { t = o.n - 1; c += ' end'; }
+    cells.push([r, t, c, st || 0, txt]);
+  });
+  return Gantt(id, {n: o.n, rows: o.rows, bands: o.bands || [], cells, steps: S});
+}
+const C1 = 'var(--t1)', C2 = 'var(--t2)', C3 = 'var(--t3)', C4 = 'var(--t4)';
+
+/* ---------- 1. boucle ---------- */
+Demo('d-boucle', [
+  {pos:{S:[50,14]},st:{S:'run'},c:{env:'ok'},txt:"Le système observe son <b>environnement</b> : un four, un moteur, un drone, un panneau solaire…"},
+  {pos:{S:[83,47]},st:{S:'run'},c:{env:'',cap:'ok'},txt:"Des <b>capteurs</b> transforment l'état du monde en informations mesurables : température, vitesse, position, tension."},
+  {pos:{S:[50,81]},st:{S:'run'},c:{cap:'',trt:'ok'},txt:"Le <b>traitement informatique</b> acquiert ces mesures, les analyse et prend une décision."},
+  {pos:{S:[17,47]},st:{S:'run'},c:{trt:'',act:'ok'},txt:"Les <b>actionneurs</b> appliquent la commande : chauffer, freiner, modifier l'orientation, ajuster la puissance."},
+  {pos:{S:[50,14]},st:{S:'done'},c:{act:'',env:'ok'},txt:"L'action modifie l'<b>environnement</b>. Le cycle recommence à la période prévue. Il doit tenir dans le délai imposé."}
+]);
+
+/* ---------- 1 bis. four programmable ---------- */
+G('d-four', {
+  n:24, rows:[{id:'T', p:'C=20 · P=100', c:C1}], key:{'1':'T'},
+  seq:'11........11........11..',
+  mk:[['T',0,'↑','',1],['T',10,'↑','',2],['T',20,'↑','',3]],
+  steps:[
+    {to:0, txt:"Un <b>four programmable</b> exécute une tâche de régulation : <b>C = 20 ms</b> de calcul, <b>P = 100 ms</b>. Une colonne vaut 10 ms."},
+    {to:2, txt:"t = 0 : la tâche est <b>activée</b>. Elle calcule pendant 20 ms, soit deux colonnes (t = 0 à 20 ms), puis attend le cycle suivant."},
+    {to:12, txt:"t = 100 ms : <b>nouvelle activation</b>, nouveau calcul de 20 ms (t = 100 à 120 ms). Le cycle se répète à chaque période."},
+    {to:22, txt:"t = 200 ms : troisième cycle (t = 200 à 220 ms). Ce rythme régulier rend le comportement <b>prévisible</b> : le four est corrigé à intervalles connus."}
+  ]
+});
+
+/* ---------- 2. prévisibilité ---------- */
+Demo('d-previsibilite', [
+  {txt:"Une échéance de <b>50 ms</b> est fixée. Compare deux systèmes qui doivent répondre avant cette limite."},
+  {show:{a:1},txt:"<b>Système A</b> : parfois 2 ms, 5 ms ou 20 ms… et parfois <b>80 ms</b>. Sa moyenne (26,75 ms) paraît bonne, mais il dépasse l'échéance dans le pire cas."},
+  {show:{b:1},txt:"<b>Système B</b> : toujours entre <b>29 et 31 ms</b>. Il est plus lent en moyenne, mais il reste toujours sous 50 ms."},
+  {txt:"Même échéance, même moyenne approximative : <b>B est préférable</b> pour ce système temps réel, car son comportement temporel est prévisible."}
+]);
+
+/* ---------- 3. tâche ---------- */
+G('d-tache', {
+  n:12, rows:[{id:'T', p:'C=3 · D=10 · P=10', c:C1}], key:{'1':'T'}, seq:'.111........',
+  ready:[['T', 0, 1]], mk:[['T',0,'↑','',1],['T',10,'↓','dl',3]],
+  steps:[
+    {to:0, txt:"Tâche périodique : <b>C = 3</b> (calcul), <b>D = 10</b> (échéance), <b>P = 10</b> (période). Une colonne vaut 1 ms."},
+    {to:1, txt:"t = 0 : la tâche est <b>activée</b> (↑) et devient prête. Mais le processeur n'est pas disponible tout de suite."},
+    {to:4, txt:"Elle attend <b>W = 1 ms</b> (case pointillée), puis s'exécute de t = 1 à t = 4 : <b>C = 3 ms</b>. Elle finit à f = 4."},
+    {to:10, txt:"Temps de réponse : <b>R = W + C = 1 + 3 = 4 ms</b>. L'échéance est à t = 10 (↓) : elle est respectée. La prochaine activation aura lieu à t = 10."}
+  ]
+});
+
+/* ---------- 4. réponse ---------- */
+G('d-reponse', {
+  n:12, rows:[{id:'T', p:'attente puis calcul', c:C2}], key:{'1':'T'}, seq:'....111.....',
+  ready:[['T', 2, 4]], mk:[['T',2,'↑','',2],['T',10,'↓','dl',4]],
+  steps:[
+    {to:0, txt:"Une tâche est activée à l'instant t = 2. Elle doit normalement finir avant l'échéance t = 10."},
+    {to:2, txt:"t = 2 : <b>activation</b> (↑). La tâche est prête, mais le processeur est occupé."},
+    {to:4, txt:"De t = 2 à t = 4, elle attend : <b>W = 2 ms</b> (case pointillée)."},
+    {to:7, txt:"De t = 4 à t = 7, elle s'exécute : <b>C = 3 ms</b>. Elle termine à f = 7."},
+    {to:12, txt:"Temps de réponse : <b>R = f − activation = 7 − 2 = 5 ms</b>, soit W + C = 2 + 3. L'échéance t = 10 est respectée."}
+  ]
+});
+
+/* ---------- 5. classes ---------- */
+Demo('d-classes', [
+  {pos:{S:[50,8]},st:{S:'run'},c:{zd:'',zf:'',zs:''},txt:"Trois classes selon la conséquence d'un retard : <b>dur</b>, <b>ferme</b>, <b>souple</b>."},
+  {pos:{S:[17,8]},st:{S:'run'},c:{zd:'bad'},txt:"<b>Dur</b> : l'échéance est critique. Exemple : ABS ou contrôle moteur. Si R dépasse D, le système peut échouer gravement."},
+  {pos:{S:[50,8]},st:{S:'run'},c:{zd:'',zf:'active'},txt:"<b>Ferme</b> : un résultat tardif perd sa valeur et peut être rejeté. Exemple : un bulletin météo produit après l'heure de diffusion, ou un tarif calculé après la validation d'une réservation."},
+  {pos:{S:[83,8]},st:{S:'run'},c:{zf:'',zs:'ok'},txt:"<b>Souple</b> : un retard occasionnel dégrade la qualité. Exemple : un flux vidéo perd de la fluidité ou prend du retard, mais le service continue."},
+  {pos:{S:[50,8]},st:{S:'done'},c:{zs:''},txt:"La classe dépend du système et de ses exigences, pas de la technologie seule."}
+]);
+
+/* ---------- 6. embarqué ---------- */
+Demo('d-embarque', [
+  {pos:{S:[50,7]},st:{S:'run'},c:{ze:'',zb:'',zr:''},show:{},txt:"Deux ensembles qui se recoupent : <b>systèmes embarqués</b> et <b>systèmes temps réel</b>."},
+  {pos:{S:[17,7]},st:{S:'run'},c:{ze:'active'},show:{th:1},txt:"<b>Embarqué seul</b> : un thermostat intelligent est intégré dans un équipement et a des ressources limitées, mais il n'a pas forcément de contrainte temps réel stricte."},
+  {pos:{S:[50,7]},st:{S:'run'},c:{ze:'',zb:'active'},show:{both:1},txt:"<b>Les deux</b> : ABS, contrôle moteur, drone ou robot sont embarqués dans un équipement <b>et</b> doivent respecter des échéances critiques."},
+  {pos:{S:[83,7]},st:{S:'run'},c:{zb:'',zr:'active'},show:{rt:1},txt:"<b>Temps réel seul</b> : une supervision industrielle ou un serveur de contrôle peut être temps réel sans être embarqué dans un petit équipement."},
+  {pos:{S:[50,7]},st:{S:'done'},c:{zr:''},txt:"Conclusion : <b>embarqué ≠ temps réel</b>. L'intersection est importante, mais aucune notion n'est incluse dans l'autre."}
+]);
+
+/* ---------- 7. exemples réels ---------- */
+const baseSys = {pos:{S:[50,12]},st:{S:'run'},c:{env:'ok',cap:'',trt:'',act:''}};
+Demo('d-systemes', null, {scenarios:[
+  {steps:[
+    Object.assign({v:{dom:'Automobile', tasks:'contrôle moteur · freinage · batterie · communication'}, txt:"<b>Automobile</b> : un calculateur reçoit les données des capteurs et commande des actionneurs."}, baseSys),
+    {pos:{S:[83,36]},c:{env:'',cap:'ok'},v:{dom:'Automobile', tasks:'contrôle moteur · freinage · batterie · communication'}, txt:"Capteurs → acquisition. Exemple de contrainte : <b>C = 2 ms, P = 10 ms, D = 10 ms</b>."},
+    {pos:{S:[50,60]},c:{cap:'',trt:'ok'},v:{dom:'Automobile', tasks:'contrôle moteur · freinage · batterie · communication'}, txt:"Traitement → décision → commande → actionneurs. Il faut aussi compter l'attente et les autres tâches."}
+  ]},
+  {steps:[
+    Object.assign({v:{dom:'Robot industriel', tasks:'positions · moteurs · surveillance · diagnostic'}, c:{trt:'ok'}, txt:"<b>Robot industriel</b> : plusieurs fonctions simultanées organisées en tâches."}, baseSys),
+    {pos:{S:[83,36]},c:{env:'',cap:'ok',trt:''},v:{dom:'Robot industriel', tasks:'positions · moteurs · surveillance · diagnostic'}, txt:"Acquisition des positions, contrôle des moteurs, surveillance, communication, diagnostic."},
+    {pos:{S:[50,60]},c:{cap:'',trt:'ok'},v:{dom:'Robot industriel', tasks:'T1 5 ms · T2 5 ms · T3 100 ms'}, txt:"Exemple de périodes : lecture capteurs <b>5 ms</b>, contrôle moteurs <b>5 ms</b>, diagnostic <b>100 ms</b>."}
+  ]},
+  {steps:[
+    Object.assign({v:{dom:'Photovoltaïque', tasks:'tension · courant · puissance · PWM'}, c:{trt:'ok'}, txt:"<b>Système photovoltaïque</b> : le contrôleur mesure, estime la puissance et pilote le convertisseur."}, baseSys),
+    {pos:{S:[83,36]},c:{env:'',cap:'ok',trt:''},v:{dom:'Photovoltaïque', tasks:'tension · courant · puissance · PWM'}, txt:"Toutes les <b>1 ms</b> : acquisition de la tension et du courant."},
+    {pos:{S:[50,60]},c:{cap:'',trt:'ok'},v:{dom:'Photovoltaïque', tasks:'acquisition → calcul → mise à jour PWM'}, txt:"Puis calcul de la commande et <b>mise à jour PWM</b>, régulièrement, pour respecter les contraintes du convertisseur."}
+  ]},
+  {steps:[
+    Object.assign({v:{dom:'Drone', tasks:'IMU · attitude · navigation · moteurs · énergie'}, c:{trt:'ok'}, txt:"<b>Drone</b> : plusieurs fonctions avec des fréquences différentes."}, baseSys),
+    {pos:{S:[83,36]},c:{env:'',cap:'ok',trt:''},v:{dom:'Drone', tasks:'IMU · attitude · navigation · moteurs · énergie'}, txt:"IMU et contrôle moteur : <b>fréquence élevée</b>. Navigation : fréquence intermédiaire. Communication : fréquence variable. Diagnostic : fréquence faible."},
+    {pos:{S:[50,60]},c:{cap:'',trt:'ok'},v:{dom:'Drone', tasks:'fréquences et contraintes différentes'}, txt:"Le temps réel n'est pas « exécuter vite un programme », mais organiser plusieurs activités avec des contraintes différentes."}
+  ]}
+]});
+
+/* ---------- 9. contrôle moteur ---------- */
+G('d-moteur', {
+  n:12, rows:[{id:'O', p:'autre tâche', c:C4},{id:'M', p:'C=3 · D=10 · P=10', c:C1}],
+  key:{'o':'O','m':'M'}, seq:'oooooooommm.',
+  ready:[['M', 0, 8]], mk:[['M',0,'↑','',1],['M',10,'↓','dl',3]],
+  bands:[{from:10,to:10,step:3,label:'ÉCHÉANCE DÉPASSÉE'}],
+  steps:[
+    {to:0, txt:"Tâche moteur : mesurer la vitesse, calculer l'erreur, calculer la commande, l'envoyer. <b>P = 10 ms, D = 10 ms, C = 3 ms</b>."},
+    {to:1, txt:"t = 0 : la tâche moteur est activée (↑), mais une <b>autre tâche</b> occupe le processeur."},
+    {to:8, txt:"De t = 0 à t = 8, la tâche moteur attend : <b>W = 8 ms</b> (case pointillée). Le CPU est occupé par l'autre tâche."},
+    {to:11, txt:"Elle s'exécute de t = 8 à t = 11 : elle finit à <b>11 &gt; 10</b>. L'échéance est dépassée, malgré C = 3 ms seulement."}
+  ]
+});
+
+/* ---------- Labo classification ---------- */
+(function(){
+  const box = document.getElementById('lab-class'); if (!box) return;
+  const DATA = [
+    {t:'Freinage ABS', d:"Les roues ne doivent pas se bloquer.", a:'dur', e:"Un retard peut empêcher le freinage : défaillance grave, donc <b>dur</b>."},
+    {t:'Contrôle moteur d\'un drone', d:"Stabiliser l'appareil en vol.", a:'dur', e:"La stabilité dépend d'échéances strictes : un retard peut faire chuter le drone, donc <b>dur</b>."},
+    {t:'Bulletin météo avant diffusion', d:"Le présentateur attend le bulletin à une heure précise.", a:'ferme', e:"Après l'heure de diffusion, le bulletin perd sa valeur et est rejeté : <b>ferme</b>."},
+    {t:'Tarif calculé avant validation d\'une réservation', d:"Le prix doit être affiché avant que le client confirme.", a:'ferme', e:"Le résultat arrive après l'échéance : il n'est plus utile pour la décision, donc <b>ferme</b>."},
+    {t:'Flux vidéo en streaming', d:"La vidéo doit rester fluide.", a:'souple', e:"Un retard isolé dégrade la fluidité sans arrêter le service : <b>souple</b>."},
+    {t:'Régulation de confort d\'un bureau', d:"Ajuster le chauffage selon la température.", a:'souple', e:"Un léger retard dégrade le confort, mais le système reste correct : <b>souple</b>."}
+  ];
+  const grid = box.querySelector('.lab-grid'), scoreEl = box.querySelector('[data-lab-score]');
+  let score = 0, done = new Set();
+  function build(){
+    score = 0; done = new Set(); scoreEl.textContent = '0 / ' + DATA.length;
+    grid.innerHTML = DATA.map((it, k) =>
+      '<div class="lab-item" data-k="' + k + '"><h4>' + esc(it.t) + '</h4><p>' + it.d + '</p>' +
+      '<div class="lab-opts">' + [['dur','Dur'],['ferme','Ferme'],['souple','Souple']].map(([v,l]) => '<button type="button" class="lab-opt" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
+      '<div class="lab-fb"></div></div>').join('');
+    grid.querySelectorAll('.lab-item').forEach(card => {
+      card.querySelectorAll('.lab-opt').forEach(b => b.addEventListener('click', () => {
+        const k = +card.dataset.k, it = DATA[k]; if (done.has(k)) return;
+        const ok = b.dataset.v === it.a; done.add(k);
+        if (ok) { score++; scoreEl.textContent = score + ' / ' + DATA.length; }
+        card.querySelectorAll('.lab-opt').forEach(x => { x.disabled = true; if (x.dataset.v === it.a) x.classList.add('good'); });
+        if (!ok) b.classList.add('bad');
+        const fb = card.querySelector('.lab-fb');
+        fb.className = 'lab-fb show ' + (ok ? 'ok' : 'no');
+        fb.innerHTML = (ok ? '<b>Exact.</b> ' : '<b>Non.</b> ') + it.e;
+      }));
+    });
+  }
+  box.querySelector('[data-lab-reset]').addEventListener('click', build);
+  build();
+})();
+
+/* ---------- Cartes de révision ---------- */
+Flashcards('fc', [
+  {k:'Définition', q:'Qu\'est-ce qu\'un système temps réel ?', a:'Un système informatique dont le fonctionnement doit respecter des <b>contraintes temporelles</b> : recevoir une information, la traiter et produire une réponse avant une échéance déterminée.'},
+  {k:'Rapidité', q:'Temps réel signifie-t-il « très rapide » ?', a:'Non. Il s\'agit d\'être <b>prévisible</b> et de respecter les échéances. Un système rapide en moyenne mais irrégulier peut rater une échéance.'},
+  {k:'Tâche', q:'Qu\'est-ce qu\'une tâche ?', a:'Une <b>unité d\'exécution</b> qui doit réaliser une fonction donnée. Plusieurs tâches peuvent coexister avec des contraintes temporelles différentes.'},
+  {k:'T(C, D, P)', q:'Que représentent C, D et P ?', a:'<b>C</b> : temps d\'exécution processeur · <b>D</b> : échéance (deadline) · <b>P</b> : période entre deux activations.'},
+  {k:'Échéance', q:'Une tâche est activée à t = 0 avec D = 20 ms. Quand doit-elle finir ?', a:'Avant <b>t = 20 ms</b>. À t = 12 ms elle est à temps ; à t = 25 ms l\'échéance est dépassée.'},
+  {k:'Attente', q:'W, C et R ?', a:'<b>W</b> : temps d\'attente · <b>C</b> : temps d\'exécution · <b>R</b> : temps de réponse. Formule simplifiée : <b>R = W + C</b>.'},
+  {k:'Latence', q:'Latence et temps de réponse ?', a:'Temps de réponse : de l\'activation (tâche prête) à la fin d\'exécution. <b>Latence</b> : délai entre un événement et le début ou la réalisation de l\'action correspondante. On cherche à la limiter et à la borner.'},
+  {k:'Déterminisme', q:'Déterminisme fonctionnel et temporel ?', a:'<b>Fonctionnel</b> : pour une entrée donnée, le système produit le résultat attendu. <b>Temporel</b> : pour une situation donnée, il respecte des contraintes temporelles prévisibles.'},
+  {k:'Hard RT', q:'Temps réel dur ?', a:'Le non-respect d\'une échéance peut provoquer une <b>défaillance grave</b>. Condition nécessaire : <b>R ≤ D</b>. Exemple : ABS, contrôle moteur critique.'},
+  {k:'Firm RT', q:'Temps réel ferme ?', a:'Une réponse tardive perd généralement sa <b>valeur</b> et peut être rejetée. Le dépassement occasionnel n\'entraîne pas forcément une catastrophe. Exemple : traitement soumis à échéance.'},
+  {k:'Soft RT', q:'Temps réel souple ?', a:'Un retard occasionnel <b>dégrade la qualité du service</b> sans rendre le système incorrect. Exemple : multimédia, confort.'},
+  {k:'Embarqué', q:'Embarqué et temps réel : synonymes ?', a:'Non. Un système embarqué est intégré dans un équipement pour une fonction spécifique ; il peut être temps réel ou non. Un système temps réel n\'est pas forcément embarqué. ABS, drone et robot sont <b>les deux</b>.'},
+  {k:'Méthode', q:'Comment vérifier qu\'une tâche respecte son échéance ?', a:'1. Relever C, D, P et l\'activation · 2. Trouver l\'attente W · 3. <b>R = W + C</b> (ou fin − activation) · 4. Vérifier <b>R ≤ D</b>.'},
+  {k:'Pire cas', q:'Temps de réponse : 5, 7, 8, 30 ms. Échéance 20 ms. Que regarder ?', a:'La <b>plus grande valeur</b> (30 ms), pas la moyenne. 30 &gt; 20 : l\'échéance peut être ratée.'}
+]);
+
+/* ---------- Quiz ---------- */
+Quiz('quizbox', [
+  {q:"Un système temps réel est d'abord un système qui…", o:["calcule toujours le résultat le plus précis","respecte des contraintes temporelles","utilise forcément plusieurs cœurs"], a:1, e:"La définition du cours : le fonctionnement doit respecter des contraintes temporelles, pas seulement produire un résultat correct."},
+  {q:"Un résultat juste mais produit après l'échéance est…", o:["toujours acceptable","parfois aussi problématique qu'un mauvais résultat","toujours ignoré par le système"], a:1, e:"C'est l'idée fondamentale du chapitre. La gravité dépend ensuite de la classe du système."},
+  {q:"Le système A répond en 2, 5, 20 ou 80 ms ; le système B en 30 ± 1 ms. Échéance : 50 ms. Lequel est préférable ?", o:["A, car sa moyenne est plus faible","B, car son pire cas reste sous l'échéance","A, car il est parfois beaucoup plus rapide"], a:1, e:"Le temps réel privilégie la prévisibilité : A peut dépasser 50 ms (80 ms), B non."},
+  {q:"Pour une tâche périodique T(C, D, P), que signifie P ?", o:["Le temps de calcul","L'échéance","La période entre deux activations"], a:2, e:"P = 10 ms signifie une activation toutes les 10 ms."},
+  {q:"Une tâche a C = 3 ms, W = 2 ms. Quel est son temps de réponse simplifié ?", o:["1 ms","5 ms","6 ms"], a:1, e:"R = W + C = 2 + 3 = 5 ms."},
+  {q:"La latence désigne…", o:["le temps processeur nécessaire au calcul","le délai entre un événement et le début ou la réalisation de l'action","la période entre deux activations"], a:1, e:"C'est le délai associé à une réaction ; on cherche à la limiter et à la borner."},
+  {q:"Dans un système temps réel dur, quelle condition est nécessaire ?", o:["R ≤ D","R > D","C > P"], a:0, e:"Le temps de réponse doit être inférieur ou égal à l'échéance ; sinon la défaillance peut être grave."},
+  {q:"Un bulletin météo arrive après l'heure de diffusion : il est rejeté. Quel type de temps réel ?", o:["Dur","Ferme","Souple"], a:1, e:"Le résultat tardif perd sa valeur : c'est ferme. Le système n'est pas forcément en défaillance grave."},
+  {q:"Un léger retard dans un flux vidéo dégrade la fluidité sans arrêter le service. C'est…", o:["dur","ferme","souple"], a:2, e:"La qualité est dégradée mais le service continue : temps réel souple."},
+  {q:"Un thermostat intelligent embarqué dans un logement est-il forcément temps réel ?", o:["Oui, tout embarqué est temps réel","Non, embarqué et temps réel ne sont pas synonymes","Oui, car il utilise un capteur"], a:1, e:"Un système embarqué peut être temps réel ou non ; les deux notions se recoupent sans se confondre."},
+  {q:"Combien de caractéristiques fondamentales le cours distingue-t-il ?", o:["4","6","8"], a:2, e:"Réactivité, prévisibilité, déterminisme, respect des échéances, fiabilité, disponibilité, gestion de la concurrence, gestion des ressources."},
+  {q:"Contrôle moteur : P = 10 ms, D = 10 ms, C = 3 ms. Pourquoi l'échéance peut-elle être ratée ?", o:["Parce que C est supérieur à P","Parce que le processeur peut être occupé par une autre tâche, une interruption ou une synchro","C'est impossible : C < D garantit toujours le respect"], a:1, e:"Le temps d'exécution ne suffit pas : il faut ajouter l'attente W et les préemptions. Le cours donne l'exemple d'une fin à t = 11 > 10."},
+  /* --- Définitions et boucle --- */
+  {q:"Dans quel ordre fonctionne un système temps réel ?", o:["Environnement → actionneurs → traitement → capteurs","Environnement → capteurs → traitement → action → environnement","Traitement → capteurs → environnement → action"], a:1, e:"On mesure d'abord (capteurs), on calcule (traitement), on agit (actionneurs), et l'action modifie l'environnement. Puis la boucle recommence."},
+  {q:"Four industriel : toutes les 100 ms, mesurer, analyser, calculer, commander. C = 20 ms. Avant quand le calcul doit-il finir ?", o:["Avant la prochaine mesure, donc D = 100 ms","Avant 20 ms, car C = 20 ms","Il n'y a pas de limite"], a:0, e:"Le calcul doit être fini avant la mesure suivante : période 100 ms, échéance 100 ms. C = 20 ms est le temps de calcul, pas la limite."},
+  {q:"Quelle phrase résume l'idée fondamentale du chapitre ?", o:["Le programme doit donner le bon résultat, peu importe quand","Le programme doit donner le bon résultat dans le délai requis","Le programme doit être le plus rapide possible"], a:1, e:"Le temps fait partie des exigences : un résultat juste mais trop tard peut être aussi grave qu'un résultat faux."},
+  /* --- Prévisibilité --- */
+  {q:"Échéance 20 ms. Système A : 5, 7, 8, 30 ms. Système B : 12, 13, 12, 14 ms. Lequel choisir ?", o:["A, il est plus rapide la plupart du temps","B, car il ne dépasse jamais 20 ms","Aucun des deux"], a:1, e:"Le pire cas de A (30 ms) dépasse l'échéance. B est plus lent en moyenne, mais toujours sous 20 ms : il est prévisible."},
+  {q:"Contrainte R < 10 ms. Le système répond en général en 2 ms, mais parfois en 50 ms. Conclusion ?", o:["Il est excellent car sa moyenne est faible","Il peut devenir inutilisable si les 50 ms arrivent dans une situation critique","Le problème vient uniquement du processeur trop lent"], a:1, e:"La moyenne ne suffit pas : il faut étudier les situations défavorables (le pire cas)."},
+  {q:"Le déterminisme temporel signifie que…", o:["pour une entrée donnée, le résultat est juste","pour une situation donnée, le système respecte des contraintes temporelles prévisibles","le système ne s'arrête jamais"], a:1, e:"Le déterminisme fonctionnel concerne le résultat ; le déterminisme temporel concerne le moment. En temps réel, le second est particulièrement important."},
+  /* --- Calculs --- */
+  {q:"Une tâche est activée à t = 0 avec D = 20 ms. Elle finit à t = 25 ms. Que dire ?", o:["L'échéance est respectée","L'échéance est dépassée de 5 ms","On ne peut pas savoir sans P"], a:1, e:"Elle devait finir avant t = 20 ms. Elle finit à 25 ms : dépassement de 5 ms."},
+  {q:"Une tâche demande 4 ms de calcul mais attend 6 ms avant d'obtenir le processeur. Son temps de réponse ?", o:["4 ms","6 ms","10 ms"], a:2, e:"R = W + C = 6 + 4 = 10 ms. Le temps d'exécution (4 ms) n'est pas le temps de réponse."},
+  {q:"Activation à t = 30 ms, attente W = 4 ms, C = 5 ms, D = 8 ms. L'échéance est-elle respectée ?", o:["Oui, car C = 5 < 8","Non, car R = 9 ms > 8 ms","Oui, car W < C"], a:1, e:"R = W + C = 4 + 5 = 9 ms. Il fallait R ≤ 8 ms. C'est l'attente qui fait rater l'échéance."},
+  {q:"Une tâche est activée à t = 2 et finit à t = 9. Quel est son temps de réponse ?", o:["7 ms","9 ms","11 ms"], a:0, e:"R = instant de fin − instant d'activation = 9 − 2 = 7 ms."},
+  {q:"Une tâche a P = 10 ms et sa première activation à t = 0. À quel instant a lieu sa 4ᵉ activation ?", o:["t = 40 ms","t = 30 ms","t = 10 ms"], a:1, e:"Activations à 0, 10, 20, 30 ms : la 4ᵉ est à t = 30 ms (la 1ʳᵉ est à 0)."},
+  {q:"Robot : T1 (lecture capteurs) a P = 5 ms, T3 (diagnostic) a P = 100 ms. Combien de fois T1 est-elle activée pendant une période de T3 ?", o:["5 fois","20 fois","100 fois"], a:1, e:"100 / 5 = 20 activations de T1 pendant 100 ms. Les tâches d'un même système ont des rythmes très différents."},
+  /* --- Classes, embarqué, caractéristiques --- */
+  {q:"De quoi dépend la classe (dur, ferme, souple) d'un système ?", o:["De la technologie utilisée","Du système considéré et de ses exigences","De la vitesse du processeur"], a:1, e:"On ne classe pas une technologie entière : on regarde la conséquence d'un retard pour ce système précis."},
+  {q:"Dans un système temps réel ferme, une réponse tardive est…", o:["généralement inutile","toujours catastrophique","encore utilisable sans problème"], a:0, e:"Ferme : le résultat tardif perd sa valeur et peut être rejeté, sans catastrophe forcée. « Encore utilisable », c'est le souple."},
+  {q:"Laquelle de ces propriétés n'est PAS une des 8 caractéristiques fondamentales du cours ?", o:["La disponibilité","Le débit maximal","La gestion des ressources"], a:1, e:"Les 8 : réactivité, prévisibilité, déterminisme, respect des échéances, fiabilité, disponibilité, gestion de la concurrence, gestion des ressources. Le débit n'en fait pas partie."},
+  {q:"Laquelle n'est PAS une caractéristique typique d'un système embarqué ?", o:["Fonction dédiée","Ressources limitées (mémoire, calcul, énergie)","Ressources illimitées comme un ordinateur généraliste"], a:2, e:"Un système embarqué est conçu pour une fonction précise, souvent avec peu de mémoire, peu de calcul et une batterie."},
+  {q:"En temps réel, quelle latence est la plus importante à obtenir ?", o:["Une latence parfois nulle","Une latence prévisible et bornée","Une latence moyenne faible"], a:1, e:"Une latence faible est utile, mais pouvoir garantir qu'elle ne dépasse pas une borne connue est encore plus important."},
+  {q:"Pour comprendre pourquoi une tâche rate son échéance, quelle suite de notions le cours annonce-t-il ?", o:["Concurrence → synchronisation → ressources → ordonnancement","Compilation → édition de liens → exécution","Capteurs → réseau → stockage"], a:0, e:"Ce sont les chapitres suivants : plusieurs tâches (concurrence), qui partagent des données (synchronisation, ressources), et le choix de qui s'exécute (ordonnancement)."}
+], 'ch1');
+})();
+</script>
+</body>
+</html>
