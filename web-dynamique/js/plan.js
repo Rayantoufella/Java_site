@@ -1,0 +1,33 @@
+/* plan.js — sommaire du module : API Laravel + React.
+   couleur : y (jaune) · p (rose) · b (bleu) · g (vert) · v (violet)                        */
+JR.plan = [
+  { id: 'ch01', num: '01', titre: 'Introduction', court: 'Introduction', couleur: 'y',
+    desc: 'Qui fait quoi entre React et Laravel, installer le projet et se repérer dans les dossiers.',
+    topics: ['Front / back', 'API', 'MVC', 'artisan', '.env'] },
+  { id: 'ch02', num: '02', titre: 'Routage et réponses', court: 'Routage', couleur: 'g',
+    titreHtml: '<mark>Routage</mark> et réponses',
+    desc: 'Le trajet d\'une requête, écrire une route, ses paramètres, son nom, puis choisir la réponse et son code.',
+    topics: ['Route::get', '{n} et where', 'name', 'JSON', '404 / 405'] },
+  { id: 'ch03', num: '03', titre: 'API JSON et React', court: 'API et React', couleur: 'p',
+    titreHtml: 'API <mark>JSON</mark> et React',
+    desc: 'Préparer l\'API, l\'appeler depuis React avec axios, puis afficher les données.',
+    topics: ['routes/api.php', 'JSON', 'axios', 'useState', 'useEffect', 'CORS'] },
+  { id: 'ch04', num: '04', titre: 'Contrôleurs et middlewares', court: 'Contrôleurs', couleur: 'b',
+    desc: 'Ranger la logique dans une classe et filtrer les requêtes.',
+    topics: ['make:controller', 'apiResource', 'Injection', '$next', '403'] },
+  { id: 'ch05', num: '05', titre: 'Envoyer et valider des données', court: 'Données et validation', couleur: 'v',
+    desc: 'Envoyer un POST avec un outil de test, lire les données et les vérifier avec des règles. Tout en Laravel.',
+    topics: ['POST', 'validate', '422', 'FormRequest', 'CSRF'] },
+  { id: 'ch06', num: '06', titre: 'Migrations et modèles Eloquent', court: 'Eloquent', couleur: 'y',
+    desc: 'Créer les tables avec du code et manipuler les lignes comme des objets.',
+    topics: ['migrate', '$fillable', 'create', 'findOrFail', 'update', 'delete'] },
+  { id: 'ch07', num: '07', titre: 'Relations 1-1, 1-N, N-N', court: 'Relations', couleur: 'p',
+    desc: 'Relier les modèles entre eux et renvoyer leurs relations.',
+    topics: ['hasOne', 'hasMany', 'belongsTo', 'belongsToMany', 'with', 'join'] },
+  { id: 'ch08', num: '08', titre: 'Projet complet : les posts', court: 'Projet : posts', couleur: 'b',
+    desc: 'Toutes les étapes ensemble : la base, l\'API, puis plus tard l\'interface React.',
+    topics: ['Migration', 'Modèles', 'Contrôleur', 'Routes', 'React'] },
+  { id: 'ch09', num: '09', titre: 'Entraînement', court: 'Entraînement', couleur: 'v',
+    desc: 'Écrire de mémoire, comprendre une panne et passer deux examens blancs.',
+    topics: ['API de mémoire', 'Pannes', 'Examens blancs'] }
+];
