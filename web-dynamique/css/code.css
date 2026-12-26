@@ -1,0 +1,13 @@
+/* code.css — coloration syntaxique (tous les blocs de code ont un fond sombre) */
+.t-kw{color:#FF9CC8;font-weight:600}       /* mots-clés : public, class, if, new… */
+.t-kwt{color:#7FD8FF}                       /* types primitifs : int, double, void… */
+.t-typ{color:#FFD43B}                       /* classes : String, Voiture… */
+.t-str,.t-chr{color:#A8E37A}                /* "chaînes", 'c' */
+.t-num{color:#FF9F7A}                       /* nombres */
+.t-com{color:#8E897F;font-style:italic}     /* // commentaires */
+.t-doc{color:#9FC9A8;font-style:italic}     /* /** javadoc */
+.t-cst{color:#FFB86B;font-weight:600}       /* CONSTANTES */
+.t-fn{color:#9DB8FF}                        /* appels de méthode */
+.t-ann{color:#FFD43B}
+.t-prompt{color:#6BEA9C;font-weight:700}    /* $ commande */
+.t-err{color:#FF8A8A;font-weight:700}

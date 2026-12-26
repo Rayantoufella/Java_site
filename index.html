@@ -221,6 +221,15 @@
           });
           return any ? { done: done, total: total, chapters: chaps, last: null } : null;
         } },
+      { nom: 'Web dynamique · Laravel', icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M3 9.5h18"/><path d="M9.5 12.5L7 14.5l2.5 2M14.5 12.5l2.5 2-2.5 2"/></svg>', couleur: 'var(--green)', fond: 'var(--green-soft)',
+        url: 'web-dynamique/index.html', pret: true, unite: 'notions maîtrisées',
+        texte: 'API Laravel et interface React : routes, contrôleurs, validation, Eloquent, relations, un projet complet et deux examens blancs.',
+        lire: function () {
+          var s = load('wd-summary');
+          if (s) (s.chapters || []).forEach(function (c) { c.href = 'web-dynamique/index.html#' + c.id; });
+          if (s && s.last) s.last.href = 'web-dynamique/index.html#' + s.last.id;
+          return s;
+        } },
       { nom: 'Génie logiciel', icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="5.5" rx="1.2"/><path d="M8.5 5.6h7"/><rect x="2.5" y="15.5" width="7" height="5.5" rx="1.2"/><rect x="14.5" y="15.5" width="7" height="5.5" rx="1.2"/><path d="M12 8.5V12M6 15.5V12h12v3.5"/></svg>', couleur: 'var(--pink)', fond: 'var(--pink-soft)',
         url: '', pret: false,
         texte: 'Cycle de vie du logiciel, UML, méthodes de conception.' }
